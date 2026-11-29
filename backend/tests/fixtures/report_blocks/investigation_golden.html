@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- TEMPLATE: copy this file to <kebab-slug>_<6-hex>.html and replace every
+     {{…}} placeholder. Keep the CSS token structure and section order.
+     Spec: _spec.md -->
+<title>{{PLAN_NAME}}</title>
+
+<script type="application/json" id="plan-meta">
+{
+  "schemaVersion": 1,
+  "name": "{{PLAN_NAME}}",
+  "overview": "{{ONE_SENTENCE_OVERVIEW}}",
+  "stage": "draft",
+  "approvedAt": null,
+  "todos": [
+    { "id": "phase-a", "content": "{{PHASE_A_SUMMARY}}", "status": "pending" }
+  ],
+  "reviewNotes": []
+}
+</script>
+<script type="application/json" id="plan-blocks">
+{
+  "rendererVersion": "1.0",
+  "blocks": [
+    {
+      "id": "kpi",
+      "type": "kpi",
+      "items": [
+        {
+          "value": "00:36",
+          "label": "macOS 因 swap 耗盡暫停 Navide 主程式",
+          "tone": "danger"
+        },
+        {
+          "value": "104 支／30.6GB",
+          "label": "同時活著的 Claude CLI（機器只有 32GB）",
+          "tone": "danger"
+        },
+        {
+          "value": "28 支／8.5GB",
+          "label": "孤兒 CLI：分格早已不在，最久活 4.5 天",
+          "tone": "warn"
+        },
+        {
+          "value": "10.7 小時",
+          "label": "Navide 被暫停、畫面凍住的時間",
+          "tone": "warn"
+        }
+      ]
+    },
+    {
+      "id": "chain",
+      "type": "flow",
+      "title": "卡死連鎖圖",
+      "nodeWidth": 188,
+      "nodes": [
+        {
+          "id": "n1",
+          "title": "① CLI 累積＋孤兒",
+          "sub": "11-24 起累積",
+          "lines": [
+            "Claude CLI 104 支",
+            "約 30.6GB／32GB",
+            "孤兒 28 支 8.5GB"
+          ],
+          "tone": "warn"
+        },
+        {
+          "id": "n2",
+          "title": "② 記憶體／swap 用盡",
+          "sub": "00:20 → 00:40",
+          "lines": [
+            "swap 檔 15 → 25 號",
+            "可用記憶體剩 71MB",
+            "壓縮區 26.7GB"
+          ],
+          "tone": "danger"
+        },
+        {
+          "id": "n3",
+          "title": "③ macOS 暫停程式",
+          "sub": "00:36 – 00:41",
+          "lines": [
+            "00:36:26 ego lite",
+            "00:36:32 Chrome",
+            "00:36:37 Navide"
+          ],
+          "tone": "danger"
+        },
+        {
+          "id": "n4",
+          "title": "④ 視窗凍住",
+          "sub": "00:36 → 11:20",
+          "lines": [
+            "約 10.7 小時沒恢復",
+            "01:34 記憶體已回升",
+            "分格背景照跑"
+          ],
+          "tone": "warn"
+        },
+        {
+          "id": "n5",
+          "title": "⑤ 重開機也卡住",
+          "sub": "11:20:13 → 11:20:50",
+          "lines": [
+            "104 支 CLI 同時結束",
+            "冒出 1073 個 bash",
+            "shutdown stall"
+          ],
+          "tone": "warn"
+        }
+      ],
+      "note": "關鍵：macOS 為了保命暫停了 Navide，Navide 自己不知道、也沒有告警 → 使用者只看到「整台卡死」"
+    },
+    {
+      "id": "mem",
+      "type": "line",
+      "title": "可用記憶體與 swap（11-28 21:00 → 11-29 11:30）",
+      "caption": "實線＝系統 log 實測；虛線＝推估。01:10 之後可用記憶體回到 11～15GB，但 Navide 一直沒被恢復。",
+      "x": {
+        "min": "11-28 21:00",
+        "max": "11-29 11:30",
+        "ticks": [
+          "11-28 22:00",
+          "11-29 00:00",
+          "11-29 02:00",
+          "11-29 04:00",
+          "11-29 06:00",
+          "11-29 08:00",
+          "11-29 10:00"
+        ]
+      },
+      "y": {
+        "min": 0,
+        "max": 28,
+        "unit": "GB",
+        "ticks": [
+          0,
+          7,
+          14,
+          21,
+          28
+        ]
+      },
+      "bands": [
+        {
+          "from": "11-29 00:36",
+          "to": "11-29 11:20",
+          "label": "Navide 被 macOS 暫停（約 10.7 小時）",
+          "tone": "danger"
+        }
+      ],
+      "series": [
+        {
+          "name": "可用記憶體（實測）",
+          "tone": "ok",
+          "points": [
+            [
+              "11-28 22:00",
+              10.8
+            ],
+            [
+              "11-29 00:30",
+              0.6
+            ],
+            [
+              "11-29 00:40",
+              0.07
+            ],
+            [
+              "11-29 01:10",
+              11
+            ],
+            [
+              "11-29 04:00",
+              15
+            ],
+            [
+              "11-29 08:00",
+              13
+            ],
+            [
+              "11-29 11:00",
+              12
+            ]
+          ]
+        },
+        {
+          "name": "swap 檔編號≈GB（實測）",
+          "tone": "warn",
+          "points": [
+            [
+              "11-29 00:00",
+              10
+            ],
+            [
+              "11-29 00:20",
+              20
+            ],
+            [
+              "11-29 00:40",
+              25
+            ]
+          ]
+        },
+        {
+          "name": "swap（推估持平）",
+          "tone": "warn",
+          "estimate": true,
+          "points": [
+            [
+              "11-29 00:40",
+              25
+            ],
+            [
+              "11-29 11:20",
+              25
+            ]
+          ]
+        }
+      ],
+      "markers": [
+        {
+          "x": "11-29 00:40",
+          "y": 0.07,
+          "label": "00:40 可用剩 71MB",
+          "tone": "danger"
+        },
+        {
+          "x": "11-29 11:20",
+          "y": 25,
+          "label": "11:20 重開機",
+          "tone": "warn",
+          "anchor": "end"
+        }
+      ],
+      "section": "what"
+    },
+    {
+      "id": "mix",
+      "type": "bars",
+      "title": "記憶體組成（11:20 關機當下）",
+      "unit": "GB",
+      "max": 34,
+      "caption": "紅色虛線＝實體記憶體 32GB；Claude CLI 單獨就佔 30.6GB。",
+      "total": {
+        "value": 32,
+        "label": "實體記憶體 32GB"
+      },
+      "items": [
+        {
+          "label": "Claude CLI（分格內）76 支",
+          "value": 22.1,
+          "tone": "danger"
+        },
+        {
+          "label": "Claude CLI 孤兒 28 支",
+          "value": 8.5,
+          "tone": "warn"
+        },
+        {
+          "label": "agent_team_backend",
+          "value": 0.98,
+          "tone": "info"
+        },
+        {
+          "label": "bash（關機 hook）1073 個",
+          "value": 0.9,
+          "tone": "muted"
+        },
+        {
+          "label": "mysqld",
+          "value": 0.56,
+          "tone": "muted"
+        },
+        {
+          "label": "其他",
+          "value": 1.6,
+          "tone": "muted"
+        }
+      ],
+      "section": "what"
+    },
+    {
+      "id": "timeline",
+      "type": "timeline",
+      "section": "what",
+      "title": "事件序",
+      "events": [
+        {
+          "t": "00:36:26",
+          "title": "ego lite 被暫停",
+          "tone": "danger"
+        },
+        {
+          "t": "00:36:37",
+          "title": "Navide 被暫停",
+          "detail": "之後 log 裡沒有 resume",
+          "tone": "danger"
+        },
+        {
+          "t": "11:20",
+          "title": "重開機",
+          "tone": "warn",
+          "estimate": true
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "type": "callout",
+      "section": "cause",
+      "tone": "danger",
+      "text": "關鍵：Navide 自己不知道被暫停"
+    },
+    {
+      "id": "compare",
+      "type": "shots",
+      "section": "cause",
+      "mode": "compare",
+      "items": [
+        {
+          "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAKCAIAAAAy3EnLAAAAFElEQVR4nGM4cekZSYhhVMPQ1AAA1YyQELnKs2AAAAAASUVORK5CYII=",
+          "tag": "Before",
+          "tone": "danger",
+          "caption": "純文字",
+          "boxes": [
+            {
+              "x": 2,
+              "y": 12,
+              "w": 63,
+              "h": 86,
+              "label": "整面文字"
+            }
+          ]
+        },
+        {
+          "src": "assets/after.png",
+          "tag": "After",
+          "tone": "ok",
+          "caption": "元件"
+        }
+      ]
+    },
+    {
+      "id": "bugs",
+      "type": "cards",
+      "title": "Navide 端 Bug（B1–B4）",
+      "items": [
+        {
+          "id": "B1",
+          "title": "孤兒 Claude CLI 沒被收掉",
+          "status": "修中",
+          "tone": "danger",
+          "fields": [
+            [
+              "動作",
+              "收分格／App 結束時連同 process group 結束；啟動時清點自家 pidfile"
+            ],
+            [
+              "排哪版",
+              "0.2.51"
+            ]
+          ]
+        },
+        {
+          "id": "B2",
+          "title": "被系統暫停時毫無感知",
+          "status": "修中",
+          "tone": "danger",
+          "fields": [
+            [
+              "動作",
+              "後端 heartbeat 偵測主程式無回應，Telegram 告警"
+            ],
+            [
+              "排哪版",
+              "0.2.51"
+            ]
+          ]
+        },
+        {
+          "id": "B3",
+          "title": "關機時 hook 風暴",
+          "status": "修中",
+          "tone": "warn",
+          "fields": [
+            [
+              "動作",
+              "App 結束時分批、限並行結束 CLI"
+            ],
+            [
+              "排哪版",
+              "0.2.51"
+            ]
+          ]
+        },
+        {
+          "id": "B4",
+          "title": "hook 每次都 fork",
+          "status": "量測中",
+          "tone": "info",
+          "fields": [
+            [
+              "動作",
+              "先量測各來源比例，再評估常駐 helper"
+            ],
+            [
+              "排哪版",
+              "0.2.51（量測）"
+            ]
+          ]
+        }
+      ],
+      "section": "fixes"
+    },
+    {
+      "id": "ev",
+      "type": "evidence",
+      "title": "證據（點開看）",
+      "items": [
+        {
+          "id": "E1",
+          "title": "macOS 暫停紀錄（kernel memorystatus）",
+          "source": "log show --predicate 'subsystem == \"com.apple.kernel\"'",
+          "lines": [
+            "00:36:26 suspending ego lite [11180] due to swap exhaustion",
+            "00:36:32 suspending Google Chrome [62001] due to swap exhaustion",
+            "00:36:37 suspending Navide [1433] due to swap exhaustion",
+            "之後 log 裡找不到任何 resume 紀錄"
+          ]
+        },
+        {
+          "id": "E2",
+          "title": "記憶體與 swap 數值",
+          "lines": [
+            "可用記憶體：22:00 約 10.8GB → 00:30 0.6GB → 00:40 71MB → 01:10 起 11～15GB",
+            "壓縮區：平時 14～16GB，00:40 26.7GB",
+            "swap 檔：00:00 10 號 → 00:20 20 號 → 00:40 25 號"
+          ]
+        },
+        {
+          "id": "E4",
+          "title": "關機卡住報告（shutdown stall 11:20:13）",
+          "lines": [
+            "Claude CLI 104 支約 30.6GB：76 支在 navide-pane 底下，28 支父程序是 launchd",
+            "bash 1073 個、date 226 個、dirname 117 個"
+          ]
+        }
+      ],
+      "section": "evidence"
+    }
+  ]
+}
+</script>
+<style id="rb-css" data-renderer="1.0">
+/* Plans report components (rb-*). Generated by the Plans plugin; edit plan-blocks, not this. */
+.rb-block, .rb-section, .rb-error, .rb-placeholder {
+  --rb-ink: var(--ink, #1D2530); --rb-muted: var(--muted, #5D6774); --rb-line: var(--line, #DDE1E9);
+  --rb-bg: var(--bg, #F4F5F8); --rb-surface: var(--surface, #FFFFFF); --rb-surface-2: var(--surface-2, #EDEFF4);
+  --rb-hl: #F5C518;
+  --rb-danger: var(--danger, #C0392B); --rb-danger-bg: var(--danger-bg, #FAE9E6);
+  --rb-warn: var(--st-progress, #C77400); --rb-warn-bg: var(--st-progress-bg, #FBF0DC);
+  --rb-ok: var(--st-done, #2B8A3E); --rb-ok-bg: var(--st-done-bg, #E3F2E6);
+  --rb-info: var(--accent, #3B5BDB); --rb-info-bg: var(--accent-soft, #E8EDFB);
+  --c: var(--rb-info); --cb: var(--rb-info-bg);
+}
+.rb-block .t-danger { --c: var(--rb-danger); --cb: var(--rb-danger-bg); }
+.rb-block .t-warn { --c: var(--rb-warn); --cb: var(--rb-warn-bg); }
+.rb-block .t-ok { --c: var(--rb-ok); --cb: var(--rb-ok-bg); }
+.rb-block .t-info, .rb-block .t-accent { --c: var(--rb-info); --cb: var(--rb-info-bg); }
+.rb-block .t-muted { --c: var(--rb-muted); --cb: var(--rb-surface-2); }
+.rb-block { margin: 0 0 22px; color: var(--rb-ink); }
+.rb-fig { background: var(--rb-surface); border: 1px solid var(--rb-line); border-radius: 12px; padding: 14px 16px; }
+.rb-scroll .rb-body { overflow-x: auto; }
+.rb-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+.rb-cap { color: var(--rb-muted); font-size: 13px; margin: 0 0 8px; max-width: none; }
+.rb-svg { width: 100%; height: auto; display: block; font-family: inherit; }
+.rb-svg text { fill: var(--rb-ink); }
+.rb-node { fill: var(--rb-surface-2); stroke: var(--c); stroke-width: 1.4; }
+.rb-node.dashed { stroke-dasharray: 5 4; }
+.rb-nodebar { fill: var(--c); }
+.rb-ntitle { font-size: 14.5px; font-weight: 700; }
+.rb-svg .rb-nsub { font-size: 12px; fill: var(--c); font-weight: 600; }
+.rb-svg .rb-nline { font-size: 12.5px; fill: var(--rb-muted); }
+.rb-edge { fill: none; stroke: var(--rb-muted); stroke-width: 1.6; }
+.rb-edge.dashed { stroke-dasharray: 5 4; }
+.rb-arrowhead { fill: var(--rb-muted); }
+.rb-svg .rb-elabel { font-size: 11.5px; fill: var(--rb-muted); }
+.rb-notebox { fill: var(--cb); stroke: var(--c); stroke-width: 1; }
+.rb-svg .rb-notetext { font-size: 13.5px; font-weight: 600; fill: var(--c); }
+.rb-grid { stroke: var(--rb-line); stroke-width: 1; }
+.rb-axisline { stroke: var(--rb-muted); stroke-width: 1; opacity: .6; }
+.rb-svg .rb-axis { font-size: 12px; fill: var(--rb-muted); }
+.rb-band { fill: var(--cb); opacity: .75; }
+.rb-svg .rb-bandlabel { font-size: 12px; font-weight: 700; fill: var(--c); }
+.rb-series { fill: none; stroke: var(--c); stroke-width: 2.4; stroke-linejoin: round; }
+.rb-series.dashed { stroke-dasharray: 6 5; stroke-width: 2; }
+.rb-dot { fill: var(--c); }
+.rb-marker { fill: var(--rb-surface); stroke: var(--c); stroke-width: 2.5; }
+.rb-mlabel { font-size: 12.5px; font-weight: 700; }
+.rb-blabel { font-size: 13px; }
+.rb-bval { font-size: 12.5px; font-weight: 700; }
+.rb-bar { fill: var(--c); }
+.rb-limit { stroke: var(--rb-danger); stroke-width: 1.6; stroke-dasharray: 4 4; }
+.rb-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.rb-kpi-cell { background: var(--rb-surface); border: 1px solid var(--rb-line); border-top: 3px solid var(--c); border-radius: 10px; padding: 10px 14px; }
+.rb-kpi-v { font-size: 22px; font-weight: 800; color: var(--c); line-height: 1.3; }
+.rb-kpi-l { font-size: 12.5px; color: var(--rb-muted); line-height: 1.5; }
+.rb-callout { border-left: 4px solid var(--c); background: var(--cb); padding: 10px 14px; border-radius: 0 10px 10px 0; font-weight: 600; }
+.rb-callout-t { display: block; color: var(--c); margin-bottom: 2px; }
+.rb-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.rb-card { border: 1px solid var(--rb-line); border-top: 3px solid var(--c); border-radius: 10px; padding: 10px 12px; background: var(--rb-bg); }
+.rb-card-h { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.rb-card-id { font-weight: 800; color: var(--c); }
+.rb-badge { font-size: 11.5px; font-weight: 700; border-radius: 99px; padding: 0 9px; background: var(--cb); color: var(--c); white-space: nowrap; }
+.rb-card-t { font-weight: 700; margin: 4px 0 6px; line-height: 1.45; }
+.rb-cf { display: flex; gap: 8px; font-size: 12.5px; line-height: 1.5; padding: 2px 0; border-top: 1px dashed var(--rb-line); }
+.rb-cf span { color: var(--rb-muted); flex: none; min-width: 4.5em; }
+.rb-cf b { font-weight: 500; }
+.rb-timeline { list-style: none; padding: 0; margin: 0; max-width: none; position: relative; }
+.rb-timeline li { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 6px 0; position: relative; margin: 0; }
+.rb-timeline li::before { content: ""; position: absolute; left: 100px; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.rb-timeline li.estimate::before { background: var(--rb-surface); border: 2px dashed var(--c); width: 6px; height: 6px; }
+.rb-timeline li::after { content: ""; position: absolute; left: 104px; top: 26px; bottom: -8px; width: 2px; background: var(--rb-line); }
+.rb-timeline li:last-child::after { display: none; }
+.rb-timeline time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--c); text-align: right; font-size: 13.5px; }
+.rb-timeline li > div { padding-left: 16px; }
+.rb-timeline b { display: block; }
+.rb-timeline span { color: var(--rb-muted); font-size: 13px; }
+.rb-shots.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rb-shots.single { display: grid; gap: 12px; }
+.rb-shot { margin: 0; position: relative; }
+.rb-shot-frame { position: relative; border: 1px solid var(--rb-line); border-radius: 8px; overflow: hidden; }
+.rb-shot-frame img { display: block; width: 100%; height: auto; }
+.rb-shot-missing { padding: 28px 16px; color: var(--rb-danger); background: var(--rb-danger-bg); font-weight: 600; }
+.rb-hl { position: absolute; border: 3px solid var(--rb-hl); border-radius: 6px; box-shadow: 0 0 0 2px rgba(0,0,0,.25); }
+.rb-hl span { position: absolute; left: -3px; top: -24px; background: var(--rb-hl); color: #1D2530; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 5px 5px 5px 0; white-space: nowrap; }
+.rb-shot-tag { position: absolute; z-index: 2; left: 8px; top: 8px; background: var(--c); color: #fff; font-size: 12px; font-weight: 800; padding: 1px 10px; border-radius: 99px; }
+.rb-shot figcaption { font-size: 13px; color: var(--rb-muted); margin-top: 6px; }
+.rb-ev { border: 1px solid var(--rb-line); border-radius: 10px; background: var(--rb-bg); margin-bottom: 8px; }
+.rb-ev summary { cursor: pointer; padding: 8px 14px; font-weight: 600; }
+.rb-ev-id { display: inline-block; min-width: 2.6em; color: var(--rb-info); font-weight: 800; }
+.rb-ev-body { padding: 0 16px 10px; font-size: 13.5px; }
+.rb-ev-body ul { max-width: none; }
+.rb-src { color: var(--rb-muted); font-size: 12.5px; margin-bottom: 4px; }
+.rb-placeholder { border: 2px dashed var(--rb-line); border-radius: 12px; padding: 18px; color: var(--rb-muted); text-align: center; margin: 0 0 22px; }
+.rb-error { border: 1px solid var(--rb-danger); background: var(--rb-danger-bg); color: var(--rb-danger); border-radius: 10px; padding: 10px 14px; margin: 0 0 18px; }
+.rb-error b { display: block; }
+.rb-error span { font-family: ui-monospace, monospace; font-size: 12.5px; word-break: break-word; }
+@media (max-width: 760px) { .rb-shots.compare { grid-template-columns: 1fr; } }
+@media print {
+  .rb-fig, .rb-card, .rb-kpi-cell, .rb-shot, .rb-ev { break-inside: avoid; }
+  .rb-scroll .rb-body { overflow: visible; }
+}
+</style>
+
+<style>
+  :root {
+    --bg: #F4F5F8; --surface: #FFFFFF; --surface-2: #EDEFF4;
+    --ink: #1D2530; --muted: #5D6774; --line: #DDE1E9;
+    --accent: #3B5BDB; --accent-soft: #E8EDFB;
+    --st-pending: #8B95A3; --st-pending-bg: #EDEFF4;
+    --st-progress: #C77400; --st-progress-bg: #FBF0DC;
+    --st-done: #2B8A3E; --st-done-bg: #E3F2E6;
+    --danger: #C0392B; --danger-bg: #FAE9E6;
+    --code-bg: #EEF0F5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171D; --surface: #1C2028; --surface-2: #232833;
+      --ink: #E6EAF1; --muted: #9AA4B2; --line: #2C323E;
+      --accent: #7B94F0; --accent-soft: #232C48;
+      --st-pending: #8B95A3; --st-pending-bg: #232833;
+      --st-progress: #E8A54B; --st-progress-bg: #3A2E1A;
+      --st-done: #6BC77F; --st-done-bg: #1E3324;
+      --danger: #E07060; --danger-bg: #3A2320;
+      --code-bg: #242936;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14171D; --surface: #1C2028; --surface-2: #232833;
+    --ink: #E6EAF1; --muted: #9AA4B2; --line: #2C323E;
+    --accent: #7B94F0; --accent-soft: #232C48;
+    --st-pending: #8B95A3; --st-pending-bg: #232833;
+    --st-progress: #E8A54B; --st-progress-bg: #3A2E1A;
+    --st-done: #6BC77F; --st-done-bg: #1E3324;
+    --danger: #E07060; --danger-bg: #3A2320;
+    --code-bg: #242936;
+  }
+  :root[data-theme="light"] {
+    --bg: #F4F5F8; --surface: #FFFFFF; --surface-2: #EDEFF4;
+    --ink: #1D2530; --muted: #5D6774; --line: #DDE1E9;
+    --accent: #3B5BDB; --accent-soft: #E8EDFB;
+    --st-pending: #8B95A3; --st-pending-bg: #EDEFF4;
+    --st-progress: #C77400; --st-progress-bg: #FBF0DC;
+    --st-done: #2B8A3E; --st-done-bg: #E3F2E6;
+    --danger: #C0392B; --danger-bg: #FAE9E6;
+    --code-bg: #EEF0F5;
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.75; font-size: 15.5px;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 40px 24px 80px; }
+  code, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.87em; }
+  code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; }
+  pre { background: var(--code-bg); padding: 13px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.6; }
+  pre code { background: none; padding: 0; }
+
+  header { margin-bottom: 44px; padding-bottom: 26px; border-bottom: 2px solid var(--line); }
+  .eyebrow {
+    text-transform: uppercase; letter-spacing: 0.14em; font-size: 11.5px;
+    color: var(--accent); font-weight: 700; margin-bottom: 8px;
+  }
+  h1 { font-size: 27px; line-height: 1.35; margin-bottom: 10px; font-weight: 700; }
+  .overview { color: var(--muted); font-size: 16px; max-width: 42em; }
+
+  .pill {
+    display: inline-block; padding: 2px 11px; border-radius: 99px;
+    font-size: 12.5px; font-weight: 700; white-space: nowrap; vertical-align: 2px;
+    margin-left: 10px;
+  }
+  .pill.draft      { background: var(--surface-2); color: var(--muted); }
+  .pill.in-review  { background: var(--accent-soft); color: var(--accent); }
+  .pill.approved   { background: var(--st-done-bg); color: var(--st-done); }
+  .pill.in-progress{ background: var(--st-progress-bg); color: var(--st-progress); }
+  .pill.done       { background: var(--st-done-bg); color: var(--st-done); }
+  .pill.abandoned  { background: var(--danger-bg); color: var(--danger); }
+
+  section { margin-bottom: 48px; }
+  h2 { font-size: 20px; margin-bottom: 16px; font-weight: 700; }
+  h3 { font-size: 16px; margin: 22px 0 8px; font-weight: 700; }
+  p { margin-bottom: 12px; max-width: 44em; }
+  ul, ol { margin-bottom: 12px; padding-left: 1.4em; max-width: 42em; }
+  li { margin-bottom: 5px; }
+
+  .phase {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+    margin-bottom: 14px; overflow: hidden;
+  }
+  .phase-head {
+    display: flex; align-items: center; gap: 10px; padding: 12px 18px;
+    background: var(--surface-2); border-bottom: 1px solid var(--line);
+    font-weight: 700; font-size: 15px; flex-wrap: wrap;
+  }
+  .phase-body { padding: 12px 18px 6px; }
+
+  ul.todos { list-style: none; padding: 0; }
+  ul.todos li {
+    display: flex; align-items: baseline; gap: 10px; padding: 5px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  ul.todos li:last-child { border-bottom: none; }
+  ul.todos .st {
+    flex: none; font-size: 11.5px; font-weight: 700; border-radius: 99px;
+    padding: 1px 9px; min-width: 74px; text-align: center;
+  }
+  li[data-status="pending"]     .st { background: var(--st-pending-bg); color: var(--st-pending); }
+  li[data-status="in-progress"] .st { background: var(--st-progress-bg); color: var(--st-progress); }
+  li[data-status="done"]        .st { background: var(--st-done-bg); color: var(--st-done); }
+  li[data-status="skipped"]     .st { background: var(--danger-bg); color: var(--danger); }
+  li[data-status="done"] { color: var(--muted); }
+
+  .notes { list-style: none; padding: 0; max-width: none; }
+  .notes li {
+    background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border-radius: 0 10px 10px 0; padding: 10px 16px; margin-bottom: 10px;
+  }
+  .notes li[data-resolved="true"] { border-left-color: var(--st-done); opacity: 0.75; }
+  .notes .who { font-size: 12px; font-weight: 700; color: var(--accent); margin-right: 8px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .notes .reply { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 14.5px; }
+
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { background: var(--surface-2); font-weight: 700; }
+  tr:last-child td { border-bottom: none; }
+
+  .note { color: var(--muted); font-size: 13.5px; }
+
+  /* Click-to-enlarge image: a CSS :target lightbox, no JS. Markup:
+     <div class="zoom" id="z-shot1"><a href="#z-shot1"><img src="data:..." alt="..."></a><a class="zoom-close" href="#_">×</a></div>
+     No ancestor may set transform / filter / contain / will-change: they
+     re-anchor position:fixed to that ancestor and push the image off-screen.
+     The enlarged image is width-led; a tall screenshot scrolls in the overlay. */
+  .zoom img { max-width: 100%; cursor: zoom-in; }
+  .zoom .zoom-close { display: none; }
+  .zoom:target { position: fixed; inset: 0; z-index: 50; overflow: auto; padding: 24px 2vw; text-align: center; background: rgba(0, 0, 0, 0.85); }
+  .zoom:target img { max-width: min(96vw, 1600px); height: auto; max-height: none; cursor: default; }
+  .zoom:target .zoom-close { display: block; position: fixed; top: 12px; right: 18px; color: #fff; font-size: 28px; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">{{WORKSPACE_NAME}} · 調查報告</div>
+  <!-- Keep the pill class in sync with plan-meta.stage -->
+  <h1>{{PLAN_NAME}}<span class="pill draft">draft</span></h1>
+  <p class="overview">{{ONE_SENTENCE_OVERVIEW}}</p>
+</header>
+
+<!--rb:slot top sha=c19411263ee4d366-->
+<div class="rb-block" data-block-id="kpi" data-block-type="kpi"><div class="rb-kpi"><div class="rb-kpi-cell t-danger"><div class="rb-kpi-v">00:36</div><div class="rb-kpi-l">macOS 因 swap 耗盡暫停 Navide 主程式</div></div><div class="rb-kpi-cell t-danger"><div class="rb-kpi-v">104 支／30.6GB</div><div class="rb-kpi-l">同時活著的 Claude CLI（機器只有 32GB）</div></div><div class="rb-kpi-cell t-warn"><div class="rb-kpi-v">28 支／8.5GB</div><div class="rb-kpi-l">孤兒 CLI：分格早已不在，最久活 4.5 天</div></div><div class="rb-kpi-cell t-warn"><div class="rb-kpi-v">10.7 小時</div><div class="rb-kpi-l">Navide 被暫停、畫面凍住的時間</div></div></div></div>
+<div class="rb-block" data-block-id="chain" data-block-type="flow"><div class="rb-fig rb-scroll"><div class="rb-title">卡死連鎖圖</div><div class="rb-body"><svg class="rb-svg" viewBox="0 0 922 354" role="img" aria-label="卡死連鎖圖" style="max-width:922px"><defs><marker id="rb-arrow-chain" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="rb-arrowhead"/></marker></defs><path d="M204,73 L248,73" class="rb-edge" marker-end="url(#rb-arrow-chain)"/><path d="M438,73 L482,73" class="rb-edge" marker-end="url(#rb-arrow-chain)"/><path d="M672,73 L716,73" class="rb-edge" marker-end="url(#rb-arrow-chain)"/><path d="M812,130 L812,154 L110,154 L110,176" class="rb-edge" marker-end="url(#rb-arrow-chain)"/><rect x="16" y="16" width="188" height="114" rx="10" class="rb-node t-warn"/><rect x="16" y="16" width="5" height="114" rx="2" class="rb-nodebar t-warn"/><text x="30" y="38" class="rb-ntitle">① CLI 累積＋孤兒</text><text x="30" y="58" class="rb-nsub t-warn">11-24 起累積</text><text x="30" y="76" class="rb-nline">Claude CLI 104 支</text><text x="30" y="94" class="rb-nline">約 30.6GB／32GB</text><text x="30" y="112" class="rb-nline">孤兒 28 支 8.5GB</text><rect x="250" y="16" width="188" height="114" rx="10" class="rb-node t-danger"/><rect x="250" y="16" width="5" height="114" rx="2" class="rb-nodebar t-danger"/><text x="264" y="38" class="rb-ntitle">② 記憶體／swap 用盡</text><text x="264" y="58" class="rb-nsub t-danger">00:20 → 00:40</text><text x="264" y="76" class="rb-nline">swap 檔 15 → 25 號</text><text x="264" y="94" class="rb-nline">可用記憶體剩 71MB</text><text x="264" y="112" class="rb-nline">壓縮區 26.7GB</text><rect x="484" y="16" width="188" height="114" rx="10" class="rb-node t-danger"/><rect x="484" y="16" width="5" height="114" rx="2" class="rb-nodebar t-danger"/><text x="498" y="38" class="rb-ntitle">③ macOS 暫停程式</text><text x="498" y="58" class="rb-nsub t-danger">00:36 – 00:41</text><text x="498" y="76" class="rb-nline">00:36:26 ego lite</text><text x="498" y="94" class="rb-nline">00:36:32 Chrome</text><text x="498" y="112" class="rb-nline">00:36:37 Navide</text><rect x="718" y="16" width="188" height="114" rx="10" class="rb-node t-warn"/><rect x="718" y="16" width="5" height="114" rx="2" class="rb-nodebar t-warn"/><text x="732" y="38" class="rb-ntitle">④ 視窗凍住</text><text x="732" y="58" class="rb-nsub t-warn">00:36 → 11:20</text><text x="732" y="76" class="rb-nline">約 10.7 小時沒恢復</text><text x="732" y="94" class="rb-nline">01:34 記憶體已回升</text><text x="732" y="112" class="rb-nline">分格背景照跑</text><rect x="16" y="178" width="188" height="114" rx="10" class="rb-node t-warn"/><rect x="16" y="178" width="5" height="114" rx="2" class="rb-nodebar t-warn"/><text x="30" y="200" class="rb-ntitle">⑤ 重開機也卡住</text><text x="30" y="220" class="rb-nsub t-warn">11:20:13 → 11:20:50</text><text x="30" y="238" class="rb-nline">104 支 CLI 同時結束</text><text x="30" y="256" class="rb-nline">冒出 1073 個 bash</text><text x="30" y="274" class="rb-nline">shutdown stall</text><rect x="16" y="306" width="890" height="32" rx="8" class="rb-notebox t-danger"/><text x="30" y="327" class="rb-notetext t-danger">關鍵：macOS 為了保命暫停了 Navide，Navide 自己不知道、也沒有告警 → 使用者只看到「整台卡死」</text></svg></div></div></div>
+<!--/rb:slot top-->
+<section class="rb-section" data-rb-section="what">
+<h2>Timeline · 發生了什麼</h2>
+<!--rb:slot what sha=71745d9f0e7a8ebd-->
+<div class="rb-block" data-block-id="mem" data-block-type="line"><div class="rb-fig rb-scroll"><div class="rb-title">可用記憶體與 swap（11-28 21:00 → 11-29 11:30）</div><p class="rb-cap">實線＝系統 log 實測；虛線＝推估。01:10 之後可用記憶體回到 11～15GB，但 Navide 一直沒被恢復。</p><div class="rb-body"><svg class="rb-svg" viewBox="0 0 1000 300" role="img" aria-label="可用記憶體與 swap（11-28 21:00 → 11-29 11:30）" style="max-width:1000px"><defs><marker id="rb-arrow-mem" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="rb-arrowhead"/></marker></defs><rect x="284.4" y="34" width="681" height="222" class="rb-band t-danger"/><text x="292.4" y="50" class="rb-bandlabel t-danger">Navide 被 macOS 暫停（約 10.7 小時）</text><line x1="56" x2="976" y1="256" y2="256" class="rb-grid"/><text x="48" y="260" class="rb-axis" text-anchor="end">0</text><line x1="56" x2="976" y1="200.5" y2="200.5" class="rb-grid"/><text x="48" y="204.5" class="rb-axis" text-anchor="end">7</text><line x1="56" x2="976" y1="145" y2="145" class="rb-grid"/><text x="48" y="149" class="rb-axis" text-anchor="end">14</text><line x1="56" x2="976" y1="89.5" y2="89.5" class="rb-grid"/><text x="48" y="93.5" class="rb-axis" text-anchor="end">21</text><line x1="56" x2="976" y1="34" y2="34" class="rb-grid"/><text x="48" y="38" class="rb-axis" text-anchor="end">28</text><line x1="56" x2="976" y1="256" y2="256" class="rb-axisline"/><text x="48" y="20" class="rb-axis" text-anchor="end">GB</text><text x="119.4" y="274" class="rb-axis" text-anchor="middle">11-28 22:00</text><text x="246.3" y="274" class="rb-axis" text-anchor="middle">11-29 00:00</text><text x="373.2" y="274" class="rb-axis" text-anchor="middle">02:00</text><text x="500.1" y="274" class="rb-axis" text-anchor="middle">04:00</text><text x="627" y="274" class="rb-axis" text-anchor="middle">06:00</text><text x="753.9" y="274" class="rb-axis" text-anchor="middle">08:00</text><text x="880.8" y="274" class="rb-axis" text-anchor="middle">10:00</text><polyline points="119.4,170.4 278.1,251.2 288.6,255.4 320.4,168.8 500.1,137.1 753.9,152.9 944.3,160.9" class="rb-series t-ok"/><circle cx="119.4" cy="170.4" r="3" class="rb-dot t-ok"/><circle cx="278.1" cy="251.2" r="3" class="rb-dot t-ok"/><circle cx="288.6" cy="255.4" r="3" class="rb-dot t-ok"/><circle cx="320.4" cy="168.8" r="3" class="rb-dot t-ok"/><circle cx="500.1" cy="137.1" r="3" class="rb-dot t-ok"/><circle cx="753.9" cy="152.9" r="3" class="rb-dot t-ok"/><circle cx="944.3" cy="160.9" r="3" class="rb-dot t-ok"/><polyline points="246.3,176.7 267.5,97.4 288.6,57.8" class="rb-series t-warn"/><circle cx="246.3" cy="176.7" r="3" class="rb-dot t-warn"/><circle cx="267.5" cy="97.4" r="3" class="rb-dot t-warn"/><circle cx="288.6" cy="57.8" r="3" class="rb-dot t-warn"/><polyline points="288.6,57.8 965.4,57.8" class="rb-series t-warn dashed"/><circle cx="288.6" cy="255.4" r="6" class="rb-marker t-danger"/><text x="298.6" y="246.4" class="rb-mlabel" text-anchor="start">00:40 可用剩 71MB</text><circle cx="965.4" cy="57.8" r="6" class="rb-marker t-warn"/><text x="955.4" y="48.8" class="rb-mlabel" text-anchor="end">11:20 重開機</text><line x1="56" x2="78" y1="293" y2="293" class="rb-series t-ok"/><text x="84" y="297" class="rb-axis">可用記憶體（實測）</text><line x1="208" x2="230" y1="293" y2="293" class="rb-series t-warn"/><text x="236" y="297" class="rb-axis">swap 檔編號≈GB（實測）</text><line x1="391.7" x2="413.7" y1="293" y2="293" class="rb-series t-warn dashed"/><text x="419.7" y="297" class="rb-axis">swap（推估持平）</text></svg></div></div></div>
+<div class="rb-block" data-block-id="mix" data-block-type="bars"><div class="rb-fig rb-scroll"><div class="rb-title">記憶體組成（11:20 關機當下）</div><p class="rb-cap">紅色虛線＝實體記憶體 32GB；Claude CLI 單獨就佔 30.6GB。</p><div class="rb-body"><svg class="rb-svg" viewBox="0 0 1000 260" role="img" aria-label="記憶體組成（11:20 關機當下）" style="max-width:1000px"><defs><marker id="rb-arrow-mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="rb-arrowhead"/></marker></defs><text x="188" y="31" class="rb-blabel" text-anchor="end">Claude CLI（分格內）76 支</text><rect x="200" y="16" width="474" height="22" rx="4" class="rb-bar t-danger"/><text x="682" y="32" class="rb-bval">22.1 GB</text><text x="188" y="65" class="rb-blabel" text-anchor="end">Claude CLI 孤兒 28 支</text><rect x="200" y="50" width="182.3" height="22" rx="4" class="rb-bar t-warn"/><text x="390.3" y="66" class="rb-bval">8.5 GB</text><text x="188" y="99" class="rb-blabel" text-anchor="end">agent_team_backend</text><rect x="200" y="84" width="21" height="22" rx="4" class="rb-bar t-info"/><text x="229" y="100" class="rb-bval">1 GB</text><text x="188" y="133" class="rb-blabel" text-anchor="end">bash（關機 hook）1073 個</text><rect x="200" y="118" width="19.3" height="22" rx="4" class="rb-bar t-muted"/><text x="227.3" y="134" class="rb-bval">0.9 GB</text><text x="188" y="167" class="rb-blabel" text-anchor="end">mysqld</text><rect x="200" y="152" width="12" height="22" rx="4" class="rb-bar t-muted"/><text x="220" y="168" class="rb-bval">0.6 GB</text><text x="188" y="201" class="rb-blabel" text-anchor="end">其他</text><rect x="200" y="186" width="34.3" height="22" rx="4" class="rb-bar t-muted"/><text x="242.3" y="202" class="rb-bval">1.6 GB</text><line x1="886.4" x2="886.4" y1="6" y2="220" class="rb-limit"/><text x="880.4" y="240" class="rb-mlabel" text-anchor="end">實體記憶體 32GB</text></svg></div></div></div>
+<div class="rb-block" data-block-id="timeline" data-block-type="timeline"><div class="rb-fig"><div class="rb-title">事件序</div><div class="rb-body"><ol class="rb-timeline"><li class="t-danger"><time>00:36:26</time><div><b>ego lite 被暫停</b></div></li><li class="t-danger"><time>00:36:37</time><div><b>Navide 被暫停</b><span>之後 log 裡沒有 resume</span></div></li><li class="t-warn estimate"><time>11:20</time><div><b>重開機</b></div></li></ol></div></div></div>
+<!--/rb:slot what-->
+</section>
+<section class="rb-section" data-rb-section="cause">
+<h2>Cause · 根因</h2>
+<!--rb:slot cause sha=9d3200c2dc716bf9-->
+<div class="rb-block" data-block-id="key" data-block-type="callout"><div class="rb-callout t-danger">關鍵：Navide 自己不知道被暫停</div></div>
+<div class="rb-block" data-block-id="compare" data-block-type="shots"><div class="rb-fig"><div class="rb-body"><div class="rb-shots compare"><figure class="rb-shot"><span class="rb-shot-tag t-danger">Before</span><div class="rb-shot-frame"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAKCAIAAAAy3EnLAAAAFElEQVR4nGM4cekZSYhhVMPQ1AAA1YyQELnKs2AAAAAASUVORK5CYII=" alt="純文字"><div class="rb-hl" style="left:2%;top:12%;width:63%;height:86%"><span>整面文字</span></div></div><figcaption>純文字</figcaption></figure><figure class="rb-shot"><span class="rb-shot-tag t-ok">After</span><div class="rb-shot-frame"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAMCAIAAADtbgqsAAAAFklEQVR4nGOoONFDNmIY1TyqefBqBgChtK9QHW+FuQAAAABJRU5ErkJggg==" alt="元件"></div><figcaption>元件</figcaption></figure></div></div></div></div>
+<!--/rb:slot cause-->
+</section>
+<section class="rb-section" data-rb-section="fixes">
+<h2>Fixes · 要修的</h2>
+<!--rb:slot fixes sha=3cbb9ec1120290d0-->
+<div class="rb-block" data-block-id="bugs" data-block-type="cards"><div class="rb-fig"><div class="rb-title">Navide 端 Bug（B1–B4）</div><div class="rb-body"><div class="rb-cards"><div class="rb-card t-danger"><div class="rb-card-h"><span class="rb-card-id t-danger">B1</span><span class="rb-badge t-danger">修中</span></div><div class="rb-card-t">孤兒 Claude CLI 沒被收掉</div><div class="rb-cf"><span>動作</span><b>收分格／App 結束時連同 process group 結束；啟動時清點自家 pidfile</b></div><div class="rb-cf"><span>排哪版</span><b>0.2.51</b></div></div><div class="rb-card t-danger"><div class="rb-card-h"><span class="rb-card-id t-danger">B2</span><span class="rb-badge t-danger">修中</span></div><div class="rb-card-t">被系統暫停時毫無感知</div><div class="rb-cf"><span>動作</span><b>後端 heartbeat 偵測主程式無回應，Telegram 告警</b></div><div class="rb-cf"><span>排哪版</span><b>0.2.51</b></div></div><div class="rb-card t-warn"><div class="rb-card-h"><span class="rb-card-id t-warn">B3</span><span class="rb-badge t-warn">修中</span></div><div class="rb-card-t">關機時 hook 風暴</div><div class="rb-cf"><span>動作</span><b>App 結束時分批、限並行結束 CLI</b></div><div class="rb-cf"><span>排哪版</span><b>0.2.51</b></div></div><div class="rb-card t-info"><div class="rb-card-h"><span class="rb-card-id t-info">B4</span><span class="rb-badge t-info">量測中</span></div><div class="rb-card-t">hook 每次都 fork</div><div class="rb-cf"><span>動作</span><b>先量測各來源比例，再評估常駐 helper</b></div><div class="rb-cf"><span>排哪版</span><b>0.2.51（量測）</b></div></div></div></div></div></div>
+<!--/rb:slot fixes-->
+</section>
+<section class="rb-section" data-rb-section="evidence">
+<h2>Evidence · 證據</h2>
+<!--rb:slot evidence sha=222bf9f395b7a3f8-->
+<div class="rb-block" data-block-id="ev" data-block-type="evidence"><div class="rb-fig"><div class="rb-title">證據（點開看）</div><div class="rb-body"><details class="rb-ev"><summary><span class="rb-ev-id">E1</span>macOS 暫停紀錄（kernel memorystatus）</summary><div class="rb-ev-body"><div class="rb-src">來源：log show --predicate &#x27;subsystem == &quot;com.apple.kernel&quot;&#x27;</div><ul><li>00:36:26 suspending ego lite [11180] due to swap exhaustion</li><li>00:36:32 suspending Google Chrome [62001] due to swap exhaustion</li><li>00:36:37 suspending Navide [1433] due to swap exhaustion</li><li>之後 log 裡找不到任何 resume 紀錄</li></ul></div></details><details class="rb-ev"><summary><span class="rb-ev-id">E2</span>記憶體與 swap 數值</summary><div class="rb-ev-body"><ul><li>可用記憶體：22:00 約 10.8GB → 00:30 0.6GB → 00:40 71MB → 01:10 起 11～15GB</li><li>壓縮區：平時 14～16GB，00:40 26.7GB</li><li>swap 檔：00:00 10 號 → 00:20 20 號 → 00:40 25 號</li></ul></div></details><details class="rb-ev"><summary><span class="rb-ev-id">E4</span>關機卡住報告（shutdown stall 11:20:13）</summary><div class="rb-ev-body"><ul><li>Claude CLI 104 支約 30.6GB：76 支在 navide-pane 底下，28 支父程序是 launchd</li><li>bash 1073 個、date 226 個、dirname 117 個</li></ul></div></details></div></div></div>
+<!--/rb:slot evidence-->
+</section>
+
+
+<section>
+  <h2>Phases</h2>
+
+  <div class="phase">
+    <div class="phase-head">Phase A · {{PHASE_A_TITLE}}</div>
+    <div class="phase-body">
+      <ul class="todos">
+        <!-- data-status mirrors plan-meta.todos[].status; one li per todo id -->
+        <li data-status="pending" data-todo-id="phase-a">
+          <span class="st">pending</span>
+          <span>{{PHASE_A_SUMMARY}}</span>
+        </li>
+      </ul>
+      <p class="note">{{PHASE_A_DETAIL_FILES_AND_APPROACH}}</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Risks</h2>
+  <ul>
+    <li>{{RISK_1}}</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Validation</h2>
+  <!-- fill in this project's verification commands -->
+  <pre><code>{{VERIFICATION_COMMANDS}}</code></pre>
+</section>
+
+<section>
+  <h2>Review Notes</h2>
+  <!-- Mirrors plan-meta.reviewNotes; keep data-note-id and data-resolved in sync -->
+  <ul class="notes">
+    <!-- <li data-note-id="n1" data-resolved="false">
+      <span class="who">user</span>{{NOTE_TEXT}}
+      <div class="reply"><span class="who">ai</span>{{REPLY_TEXT}}</div>
+    </li> -->
+  </ul>
+  <p class="note">尚無審查留言。</p>
+</section>
+
+</div>
+</body>
+</html>

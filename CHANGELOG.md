@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased (1.2.0)
+
+### Added
+
+- Report blocks: a plan can carry typed figures as data in a
+  `plan-blocks` JSON island (`{"rendererVersion": "1.0", "blocks": [...]}`),
+  beside `plan-meta`, which is unchanged. The backend renders nine block types
+  — `kpi`, `flow`, `timeline`, `line`, `bars`, `cards`, `shots` (with yellow
+  highlight boxes), `evidence` (folded `<details>`) and `callout` — into
+  static HTML and inline SVG between `<!--rb:slot NAME-->` markers, styled by
+  an `rb-css` style block that follows the theme's CSS variables. No script,
+  no event handler, no external resource; screenshots are inlined as `data:`
+  URIs, so the preview's Content Security Policy is unchanged.
+- `plans.create` accepts optional `template` (`investigation`, `proposal`,
+  `release`) and `blocks`. A template replaces the Goals placeholder with the
+  report's sections and puts a figure slot right after the header.
+- `plans.set_block` (upsert by id, optional `after`), `plans.remove_block`
+  and `plans.check_blocks` (validation only, no file). Invalid blocks come
+  back as `{ok: false, errors: [{path, message, fix}], warnings}` and nothing
+  is written; warnings cover the report rules (`no-top-figure`,
+  `long-paragraph`, `evidence-open`, template expectations).
+- A hand edit of the `plan-blocks` island is redrawn when the file changes
+  while a Plans view is open. Only sections whose blocks changed are redrawn;
+  an invalid island keeps the last figures and shows an error banner.
+  Documents without the island are never rewritten.
+
 ## 1.1.11
 
 ### Fixed
