@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { preparePlanDocHtml } from '../src/planSecurity'
@@ -36,5 +36,21 @@ describe('report blocks in the plan preview', () => {
     expect(rendered).toContain('class="rb-block"')
     expect(rendered).not.toMatch(/https?:|file:|javascript:|\son[a-z]+\s*=/i)
     for (const [, src] of rendered.matchAll(/<img src="([^"]*)"/g)) expect(src.startsWith('data:image/')).toBe(true)
+  })
+})
+
+describe('report blocks on an App whose Host does not route the new methods', () => {
+  // Navide 0.2.50 and 0.2.51 approve a fixed list of plans.* methods; the new
+  // ones are refused there before they reach the backend. The views must
+  // never depend on them, so the Plans view works the same on those Apps.
+  it('are never called by the plugin views', () => {
+    const src = resolve(__dirname, '../src')
+    const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(
+      (name) => /\.(ts|vue)$/.test(name) && !name.endsWith('.test.ts'),
+    )
+    expect(files.length).toBeGreaterThan(10)
+    for (const name of files) {
+      expect(readFileSync(resolve(src, name), 'utf8')).not.toMatch(/plans\.(set_block|remove_block|check_blocks)/)
+    }
   })
 })

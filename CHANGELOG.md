@@ -26,6 +26,19 @@
   an invalid island keeps the last figures and shows an error banner.
   Documents without the island are never rewritten.
 
+### Compatibility
+
+- Works on Navide 0.2.50 and 0.2.51, whose Host routes only the existing
+  `plans.*` methods. Every existing call behaves as in 1.1.11: a
+  `plans.create` without `template` or `blocks` writes the same document as
+  before, and the views never call the new methods. On those Apps the Host
+  refuses `plans.set_block`, `plans.remove_block` and `plans.check_blocks`
+  before they reach the backend; agents fill blocks there by editing the
+  `plan-blocks` island, which the open Plans view redraws.
+- The `{{PLAN_NAME}}`-style placeholders in the template are the workspace
+  template's defaults; `plans.create` fills them (name and overview, the rest
+  become `TBD`) as it always has.
+
 ## 1.1.11
 
 ### Fixed
