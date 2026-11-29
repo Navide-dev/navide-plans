@@ -1,0 +1,430 @@
+[
+ {
+  "id": "kpi",
+  "type": "kpi",
+  "items": [
+   {
+    "value": "00:36",
+    "label": "macOS 因 swap 耗盡暫停 Navide 主程式",
+    "tone": "danger"
+   },
+   {
+    "value": "104 支／30.6GB",
+    "label": "同時活著的 Claude CLI（機器只有 32GB）",
+    "tone": "danger"
+   },
+   {
+    "value": "28 支／8.5GB",
+    "label": "孤兒 CLI：分格早已不在，最久活 4.5 天",
+    "tone": "warn"
+   },
+   {
+    "value": "10.7 小時",
+    "label": "Navide 被暫停、畫面凍住的時間",
+    "tone": "warn"
+   }
+  ]
+ },
+ {
+  "id": "chain",
+  "type": "flow",
+  "title": "卡死連鎖圖",
+  "nodeWidth": 188,
+  "nodes": [
+   {
+    "id": "n1",
+    "title": "① CLI 累積＋孤兒",
+    "sub": "11-24 起累積",
+    "lines": [
+     "Claude CLI 104 支",
+     "約 30.6GB／32GB",
+     "孤兒 28 支 8.5GB"
+    ],
+    "tone": "warn"
+   },
+   {
+    "id": "n2",
+    "title": "② 記憶體／swap 用盡",
+    "sub": "00:20 → 00:40",
+    "lines": [
+     "swap 檔 15 → 25 號",
+     "可用記憶體剩 71MB",
+     "壓縮區 26.7GB"
+    ],
+    "tone": "danger"
+   },
+   {
+    "id": "n3",
+    "title": "③ macOS 暫停程式",
+    "sub": "00:36 – 00:41",
+    "lines": [
+     "00:36:26 ego lite",
+     "00:36:32 Chrome",
+     "00:36:37 Navide"
+    ],
+    "tone": "danger"
+   },
+   {
+    "id": "n4",
+    "title": "④ 視窗凍住",
+    "sub": "00:36 → 11:20",
+    "lines": [
+     "約 10.7 小時沒恢復",
+     "01:34 記憶體已回升",
+     "分格背景照跑"
+    ],
+    "tone": "warn"
+   },
+   {
+    "id": "n5",
+    "title": "⑤ 重開機也卡住",
+    "sub": "11:20:13 → 11:20:50",
+    "lines": [
+     "104 支 CLI 同時結束",
+     "冒出 1073 個 bash",
+     "shutdown stall"
+    ],
+    "tone": "warn"
+   }
+  ],
+  "note": "關鍵：macOS 為了保命暫停了 Navide，Navide 自己不知道、也沒有告警 → 使用者只看到「整台卡死」"
+ },
+ {
+  "id": "mem",
+  "type": "line",
+  "title": "可用記憶體與 swap（11-28 21:00 → 11-29 11:30）",
+  "caption": "實線＝系統 log 實測；虛線＝推估。01:10 之後可用記憶體回到 11～15GB，但 Navide 一直沒被恢復。",
+  "x": {
+   "min": "11-28 21:00",
+   "max": "11-29 11:30",
+   "ticks": [
+    "11-28 22:00",
+    "11-29 00:00",
+    "11-29 02:00",
+    "11-29 04:00",
+    "11-29 06:00",
+    "11-29 08:00",
+    "11-29 10:00"
+   ]
+  },
+  "y": {
+   "min": 0,
+   "max": 28,
+   "unit": "GB",
+   "ticks": [
+    0,
+    7,
+    14,
+    21,
+    28
+   ]
+  },
+  "bands": [
+   {
+    "from": "11-29 00:36",
+    "to": "11-29 11:20",
+    "label": "Navide 被 macOS 暫停（約 10.7 小時）",
+    "tone": "danger"
+   }
+  ],
+  "series": [
+   {
+    "name": "可用記憶體（實測）",
+    "tone": "ok",
+    "points": [
+     [
+      "11-28 22:00",
+      10.8
+     ],
+     [
+      "11-29 00:30",
+      0.6
+     ],
+     [
+      "11-29 00:40",
+      0.07
+     ],
+     [
+      "11-29 01:10",
+      11
+     ],
+     [
+      "11-29 04:00",
+      15
+     ],
+     [
+      "11-29 08:00",
+      13
+     ],
+     [
+      "11-29 11:00",
+      12
+     ]
+    ]
+   },
+   {
+    "name": "swap 檔編號≈GB（實測）",
+    "tone": "warn",
+    "points": [
+     [
+      "11-29 00:00",
+      10
+     ],
+     [
+      "11-29 00:20",
+      20
+     ],
+     [
+      "11-29 00:40",
+      25
+     ]
+    ]
+   },
+   {
+    "name": "swap（推估持平）",
+    "tone": "warn",
+    "estimate": true,
+    "points": [
+     [
+      "11-29 00:40",
+      25
+     ],
+     [
+      "11-29 11:20",
+      25
+     ]
+    ]
+   }
+  ],
+  "markers": [
+   {
+    "x": "11-29 00:40",
+    "y": 0.07,
+    "label": "00:40 可用剩 71MB",
+    "tone": "danger"
+   },
+   {
+    "x": "11-29 11:20",
+    "y": 25,
+    "label": "11:20 重開機",
+    "tone": "warn",
+    "anchor": "end"
+   }
+  ],
+  "section": "what"
+ },
+ {
+  "id": "mix",
+  "type": "bars",
+  "title": "記憶體組成（11:20 關機當下）",
+  "unit": "GB",
+  "max": 34,
+  "caption": "紅色虛線＝實體記憶體 32GB；Claude CLI 單獨就佔 30.6GB。",
+  "total": {
+   "value": 32,
+   "label": "實體記憶體 32GB"
+  },
+  "items": [
+   {
+    "label": "Claude CLI（分格內）76 支",
+    "value": 22.1,
+    "tone": "danger"
+   },
+   {
+    "label": "Claude CLI 孤兒 28 支",
+    "value": 8.5,
+    "tone": "warn"
+   },
+   {
+    "label": "agent_team_backend",
+    "value": 0.98,
+    "tone": "info"
+   },
+   {
+    "label": "bash（關機 hook）1073 個",
+    "value": 0.9,
+    "tone": "muted"
+   },
+   {
+    "label": "mysqld",
+    "value": 0.56,
+    "tone": "muted"
+   },
+   {
+    "label": "其他",
+    "value": 1.6,
+    "tone": "muted"
+   }
+  ],
+  "section": "what"
+ },
+ {
+  "id": "timeline",
+  "type": "timeline",
+  "section": "what",
+  "title": "事件序",
+  "events": [
+   {
+    "t": "00:36:26",
+    "title": "ego lite 被暫停",
+    "tone": "danger"
+   },
+   {
+    "t": "00:36:37",
+    "title": "Navide 被暫停",
+    "detail": "之後 log 裡沒有 resume",
+    "tone": "danger"
+   },
+   {
+    "t": "11:20",
+    "title": "重開機",
+    "tone": "warn",
+    "estimate": true
+   }
+  ]
+ },
+ {
+  "id": "key",
+  "type": "callout",
+  "section": "cause",
+  "tone": "danger",
+  "text": "關鍵：Navide 自己不知道被暫停"
+ },
+ {
+  "id": "compare",
+  "type": "shots",
+  "section": "cause",
+  "mode": "compare",
+  "items": [
+   {
+    "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAKCAIAAAAy3EnLAAAAFElEQVR4nGM4cekZSYhhVMPQ1AAA1YyQELnKs2AAAAAASUVORK5CYII=",
+    "tag": "Before",
+    "tone": "danger",
+    "caption": "純文字",
+    "boxes": [
+     {
+      "x": 2,
+      "y": 12,
+      "w": 63,
+      "h": 86,
+      "label": "整面文字"
+     }
+    ]
+   },
+   {
+    "src": "assets/after.png",
+    "tag": "After",
+    "tone": "ok",
+    "caption": "元件"
+   }
+  ]
+ },
+ {
+  "id": "bugs",
+  "type": "cards",
+  "title": "Navide 端 Bug（B1–B4）",
+  "items": [
+   {
+    "id": "B1",
+    "title": "孤兒 Claude CLI 沒被收掉",
+    "status": "修中",
+    "tone": "danger",
+    "fields": [
+     [
+      "動作",
+      "收分格／App 結束時連同 process group 結束；啟動時清點自家 pidfile"
+     ],
+     [
+      "排哪版",
+      "0.2.51"
+     ]
+    ]
+   },
+   {
+    "id": "B2",
+    "title": "被系統暫停時毫無感知",
+    "status": "修中",
+    "tone": "danger",
+    "fields": [
+     [
+      "動作",
+      "後端 heartbeat 偵測主程式無回應，Telegram 告警"
+     ],
+     [
+      "排哪版",
+      "0.2.51"
+     ]
+    ]
+   },
+   {
+    "id": "B3",
+    "title": "關機時 hook 風暴",
+    "status": "修中",
+    "tone": "warn",
+    "fields": [
+     [
+      "動作",
+      "App 結束時分批、限並行結束 CLI"
+     ],
+     [
+      "排哪版",
+      "0.2.51"
+     ]
+    ]
+   },
+   {
+    "id": "B4",
+    "title": "hook 每次都 fork",
+    "status": "量測中",
+    "tone": "info",
+    "fields": [
+     [
+      "動作",
+      "先量測各來源比例，再評估常駐 helper"
+     ],
+     [
+      "排哪版",
+      "0.2.51（量測）"
+     ]
+    ]
+   }
+  ],
+  "section": "fixes"
+ },
+ {
+  "id": "ev",
+  "type": "evidence",
+  "title": "證據（點開看）",
+  "items": [
+   {
+    "id": "E1",
+    "title": "macOS 暫停紀錄（kernel memorystatus）",
+    "source": "log show --predicate 'subsystem == \"com.apple.kernel\"'",
+    "lines": [
+     "00:36:26 suspending ego lite [11180] due to swap exhaustion",
+     "00:36:32 suspending Google Chrome [62001] due to swap exhaustion",
+     "00:36:37 suspending Navide [1433] due to swap exhaustion",
+     "之後 log 裡找不到任何 resume 紀錄"
+    ]
+   },
+   {
+    "id": "E2",
+    "title": "記憶體與 swap 數值",
+    "lines": [
+     "可用記憶體：22:00 約 10.8GB → 00:30 0.6GB → 00:40 71MB → 01:10 起 11～15GB",
+     "壓縮區：平時 14～16GB，00:40 26.7GB",
+     "swap 檔：00:00 10 號 → 00:20 20 號 → 00:40 25 號"
+    ]
+   },
+   {
+    "id": "E4",
+    "title": "關機卡住報告（shutdown stall 11:20:13）",
+    "lines": [
+     "Claude CLI 104 支約 30.6GB：76 支在 navide-pane 底下，28 支父程序是 launchd",
+     "bash 1073 個、date 226 個、dirname 117 個"
+    ]
+   }
+  ],
+  "section": "evidence"
+ }
+]

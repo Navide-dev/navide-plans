@@ -26,6 +26,7 @@ from html import escape as html_escape
 from pathlib import Path
 from typing import Any
 
+import report_blocks
 import yaml
 from navide_plugin_sdk import (
     FsError,
@@ -433,6 +434,7 @@ def _bridge_event(frame: Any) -> bool:
         raise ValueError("invalid Host Bridge event")
     if params["origin"]["kind"] == "subscription" and params["event"] == "filesystem.changed":
         _emit("plans.changed", params["payload"], params["origin"]["requestId"])
+        _schedule_blocks_refresh(params["origin"]["requestId"], params["payload"])
     return True
 
 
@@ -1778,6 +1780,15 @@ def _create_plan(origin: dict[str, Any], arguments: dict[str, Any]) -> dict[str,
         or stage not in PLAN_STAGES
     ):
         raise BridgeFailure("INVALID_ARGUMENT")
+    template_name = arguments.get("template", "")
+    blocks = arguments.get("blocks")
+    if not isinstance(template_name, str) or (blocks is not None and not isinstance(blocks, list)):
+        raise BridgeFailure("INVALID_ARGUMENT")
+    report = None
+    if template_name or blocks is not None:
+        report = report_blocks.check_blocks(blocks or [], template_name)
+        if not report["ok"]:
+            return report
     todos = _normalize_todos(arguments.get("todos"), "done" if stage == "done" else "pending")
     slug = _slug(name.strip())
     # A random suffix keeps concurrent agent creates independent without an
@@ -1825,6 +1836,10 @@ def _create_plan(origin: dict[str, Any], arguments: dict[str, Any]) -> dict[str,
             content,
             count=1,
         )
+    if report is not None:
+        if template_name:
+            content = report_blocks.apply_template(content, template_name)
+        content = report_blocks.render_document(content, blocks or [], _asset_loader(origin, rel_path))
     meta = {
         "schemaVersion": 1,
         "name": name.strip(),
@@ -1839,7 +1854,148 @@ def _create_plan(origin: dict[str, Any], arguments: dict[str, Any]) -> dict[str,
         "reviewNotes": [],
     }
     _write(origin, rel_path, _write_meta_for_path(rel_path, content, meta, stage=stage))
-    return {"rel_path": rel_path, "name": name.strip(), "stage": stage}
+    result: dict[str, Any] = {"rel_path": rel_path, "name": name.strip(), "stage": stage}
+    if report is not None:
+        result["warnings"] = report["warnings"]
+    return result
+
+
+def _asset_loader(origin: dict[str, Any], rel_path: str) -> Any:
+    """Reads a shots ``assets/...`` image next to the plan, through the same
+    guarded read as the plan itself; a missing or refused image is None."""
+    directory = rel_path.rsplit("/", 1)[0]
+
+    def load(src: str) -> bytes | None:
+        try:
+            data, _size, _mtime, _eof = _read_bytes(origin, f"{directory}/{src}", 0, None)
+        except BridgeFailure:
+            return None
+        return data
+
+    return load
+
+
+def _load_blocks_doc(origin: dict[str, Any], arguments: dict[str, Any]) -> tuple[str, str, float, list[Any]]:
+    rel_path, content, _meta, mtime = _load_for_write(origin, arguments.get("rel_path"))
+    if not rel_path.endswith(".html"):
+        raise BridgeFailure("INVALID_ARGUMENT")
+    island = report_blocks.parse_island(content)
+    return rel_path, content, mtime, list(island["blocks"]) if island else []
+
+
+def _blocks_error(error: report_blocks.BlocksError) -> dict[str, Any]:
+    return {
+        "ok": False,
+        "errors": [{"path": "plan-blocks", "message": str(error), "fix": "repair the plan-blocks JSON island first"}],
+        "warnings": [],
+    }
+
+
+def _set_block(origin: dict[str, Any], arguments: dict[str, Any]) -> dict[str, Any]:
+    if set(arguments) - {"rel_path", "block", "after", "workspace_path"}:
+        raise BridgeFailure("INVALID_ARGUMENT")
+    block = arguments.get("block")
+    after = arguments.get("after", "")
+    if not isinstance(block, dict) or not isinstance(after, str):
+        raise BridgeFailure("INVALID_ARGUMENT")
+    try:
+        rel_path, content, mtime, blocks = _load_blocks_doc(origin, arguments)
+    except report_blocks.BlocksError as error:
+        return _blocks_error(error)
+    if after and not any(isinstance(b, dict) and b.get("id") == after for b in blocks):
+        return {
+            "ok": False,
+            "errors": [{"path": "after", "message": f"no block with id {after!r}", "fix": "name an existing block id, or leave after empty"}],
+            "warnings": [],
+        }
+    updated = report_blocks.upsert_block(blocks, block, after) if isinstance(block.get("id"), str) else blocks + [block]
+    report = report_blocks.check_blocks(updated)
+    if not report["ok"]:
+        return report
+    _write(origin, rel_path, report_blocks.render_document(content, updated, _asset_loader(origin, rel_path)), mtime)
+    return {"ok": True, "rel_path": rel_path, "block_id": block["id"], "warnings": report["warnings"]}
+
+
+def _remove_block(origin: dict[str, Any], arguments: dict[str, Any]) -> dict[str, Any]:
+    if set(arguments) - {"rel_path", "block_id", "workspace_path"}:
+        raise BridgeFailure("INVALID_ARGUMENT")
+    block_id = arguments.get("block_id")
+    if not isinstance(block_id, str) or not block_id:
+        raise BridgeFailure("INVALID_ARGUMENT")
+    try:
+        rel_path, content, mtime, blocks = _load_blocks_doc(origin, arguments)
+    except report_blocks.BlocksError as error:
+        return _blocks_error(error)
+    remaining = [b for b in blocks if not (isinstance(b, dict) and b.get("id") == block_id)]
+    if len(remaining) == len(blocks):
+        return {"ok": True, "rel_path": rel_path, "removed": False}
+    report = report_blocks.check_blocks(remaining)
+    if not report["ok"]:
+        return report
+    _write(origin, rel_path, report_blocks.render_document(content, remaining, _asset_loader(origin, rel_path)), mtime)
+    return {"ok": True, "rel_path": rel_path, "removed": True, "warnings": report["warnings"]}
+
+
+def _check_blocks(arguments: dict[str, Any]) -> dict[str, Any]:
+    if set(arguments) - {"blocks", "template", "workspace_path"}:
+        raise BridgeFailure("INVALID_ARGUMENT")
+    template_name = arguments.get("template", "")
+    if not isinstance(template_name, str):
+        raise BridgeFailure("INVALID_ARGUMENT")
+    return report_blocks.check_blocks(arguments.get("blocks"), template_name)
+
+
+_refreshing: set[str] = set()
+
+
+def _schedule_blocks_refresh(subscription_request_id: Any, payload: Any) -> None:
+    """After a plan file changed on disk, redraw its report blocks when an
+    author edited the plan-blocks island by hand (the path an agent has until
+    the App's MCP tools call plans.set_block). A document without the island
+    is read and left alone; the redraw is idempotent, so the change event its
+    own write causes finds nothing left to do."""
+    changes = payload.get("changes") if _is_record(payload) else None
+    if not isinstance(changes, list):
+        return
+    for change in changes:
+        path = change.get("path") if _is_record(change) else None
+        kind = change.get("kind") if _is_record(change) else None
+        if not isinstance(path, str) or not path.endswith(".html") or kind in {"deleted", "removed", "unlink"}:
+            continue
+        name = path.rsplit("/", 1)[-1]
+        if name.startswith(("_", ".")):
+            continue
+        try:
+            rel_path = _plan_path(path)
+        except BridgeFailure:
+            continue
+        with _state_lock:
+            if rel_path in _refreshing:
+                continue
+            _refreshing.add(rel_path)
+        threading.Thread(
+            target=_refresh_blocks, args=(subscription_request_id, rel_path), daemon=True
+        ).start()
+
+
+def _refresh_blocks(subscription_request_id: Any, rel_path: str) -> None:
+    origin: dict[str, Any] = {
+        "kind": "subscription", "requestId": subscription_request_id, "initiator": {"kind": "agent"},
+    }
+    try:
+        content, mtime = _read_text(origin, rel_path)
+        if "plan-blocks" not in content or mtime is None:
+            return
+        updated = report_blocks.refresh_document(content, _asset_loader(origin, rel_path))
+        if updated != content:
+            _write(origin, rel_path, updated, mtime)
+    except (BridgeFailure, BrokenPipeError) as error:
+        _log(f"blocks refresh of {rel_path} skipped: {error}")
+    except Exception as error:  # a redraw must never take the child down
+        _log(f"blocks refresh of {rel_path} failed: {type(error).__name__}: {error}")
+    finally:
+        with _state_lock:
+            _refreshing.discard(rel_path)
 
 
 def _update_stage(origin: dict[str, Any], arguments: dict[str, Any]) -> dict[str, Any]:
@@ -2415,6 +2571,12 @@ def _handle(frame: Any) -> None:
             result = {"ok": True}
         elif name == "plans.create":
             result = _create_plan(origin, arguments)
+        elif name == "plans.set_block":
+            result = _set_block(origin, arguments)
+        elif name == "plans.remove_block":
+            result = _remove_block(origin, arguments)
+        elif name == "plans.check_blocks":
+            result = _check_blocks(arguments)
         elif name == "plans.update_stage":
             result = _update_stage(origin, arguments)
         elif name == "plans.update_todo":
