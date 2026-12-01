@@ -5,7 +5,7 @@
   "name": "Plans",
   "version": "1.2.0",
   "publisher": "navide",
-  "engines": { "navide": ">=0.2.35" },
+  "engines": { "navide": ">=0.2.52" },
   "permissions": {
     "system": ["fs", "ui", "aiCli"],
     "scopes": {
@@ -69,6 +69,40 @@
   "backend": {
     "entry": "backend/navide-plans",
     "protocolVersion": 1,
-    "activation": "startup"
+    "activation": "startup",
+    "methods": [
+      "plans.resolve_root",
+      "plans.list",
+      "plans.list_docs",
+      "plans.read",
+      "plans.read_document",
+      "plans.write_document",
+      "plans.write_document_part",
+      "plans.write_document_commit",
+      "plans.write_document_abort",
+      "plans.history_preserve",
+      "plans.history_list",
+      "plans.history_read",
+      "plans.history_restore",
+      "plans.list_directory",
+      "plans.cache_put",
+      "plans.create",
+      "plans.update_stage",
+      "plans.update_todo",
+      "plans.add_note",
+      "plans.add_todo",
+      "plans.review_note_add",
+      "plans.review_note_edit",
+      "plans.review_note_resolve",
+      "plans.review_note_delete",
+      "plans.update_archive",
+      "plans.promote",
+      "plans.rename",
+      "plans.delete",
+      "plans.set_block",
+      "plans.remove_block",
+      "plans.check_blocks"
+    ],
+    "events": ["plans.changed"]
   }
 }
