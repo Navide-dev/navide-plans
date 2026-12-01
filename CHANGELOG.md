@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The manifest declares `backend.methods` (the 31 `plans.*` methods the
+  backend dispatches) and `backend.events` (`plans.changed`). Navide 0.2.52
+  takes the Plans allowlists from this declaration instead of its own
+  hard-coded list, so a new Plans method no longer needs a Navide release.
+  The names carry underscores, which Navide accepts from 0.2.52 on, so
+  `engines.navide` is now `>=0.2.52`; Navide 0.2.51 and older keep 1.2.0.
+
 ## 1.2.0 (2026-11-29)
 
 ### Added
