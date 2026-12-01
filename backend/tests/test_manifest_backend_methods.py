@@ -34,3 +34,15 @@ def test_manifest_events_are_the_emitted_events() -> None:
 def test_declared_methods_need_navide_0_2_52() -> None:
     # Underscored backend names are accepted from Navide 0.2.52 on.
     assert MANIFEST["engines"]["navide"] == ">=0.2.52"
+
+
+def test_agent_tools_are_the_ten_plan_tools_on_declared_methods() -> None:
+    # Navide 0.2.52 lets navide.plans declare the plan_* core tool names; the
+    # core still serves them and its tests keep their schemas equal to these.
+    tools = MANIFEST["backend"]["agentTools"]
+    assert sorted(tool["name"] for tool in tools) == sorted([
+        "plan_list", "plan_read", "plan_create", "plan_update_stage", "plan_update_todo",
+        "plan_add_note", "plan_add_todo", "plan_set_block", "plan_remove_block", "plan_check_blocks",
+    ])
+    assert {tool["method"] for tool in tools} <= set(MANIFEST["backend"]["methods"])
+    assert "plans.delete" not in {tool["method"] for tool in tools}

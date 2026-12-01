@@ -75,7 +75,7 @@ describe('navide.plans production package boundary', () => {
     // The Host's allowlist (Navide 0.2.52+); backend/tests/test_manifest_backend_methods.py
     // pins it to the dispatched methods.
     expect(manifest.backend?.methods).toHaveLength(31)
-    expect(Object.keys(manifest.backend ?? {}).sort()).toEqual(['activation', 'entry', 'events', 'methods', 'protocolVersion'])
+    expect(Object.keys(manifest.backend ?? {}).sort()).toEqual(['activation', 'agentTools', 'entry', 'events', 'methods', 'protocolVersion'])
   })
 
   it('depends only on public package APIs', () => {
