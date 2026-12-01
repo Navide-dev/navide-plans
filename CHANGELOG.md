@@ -10,6 +10,10 @@
   hard-coded list, so a new Plans method no longer needs a Navide release.
   The names carry underscores, which Navide accepts from 0.2.52 on, so
   `engines.navide` is now `>=0.2.52`; Navide 0.2.51 and older keep 1.2.0.
+- The manifest declares the ten `plan_*` agent tools (`backend.agentTools`),
+  so the package is the source of their input schemas. Navide 0.2.52 lets a
+  `navide.*` package declare the core tool names it owned; the core keeps
+  serving them for now, so agents see no change.
 
 ## 1.2.0 (2026-11-29)
 
