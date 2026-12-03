@@ -1,19 +1,31 @@
 # Changelog
 
-## 1.2.1 (unreleased)
+## 1.3.0 (unreleased)
+
+Needs Navide 0.2.53 (`engines.navide` is `>=0.2.53`, `apiVersion` `^1.5.0`):
+the manifest carries `agentInstructions`, which older Navide releases do not
+accept. Navide 0.2.52 and older keep 1.2.0. This release takes in the 1.2.1
+changes, which were never published on their own.
 
 ### Changed
 
+- Execute and Open in browser use public capabilities: the plan is dispatched
+  through `aiCli.dispatch`, where Navide asks you to confirm every dispatch
+  and shows the prompt it sends, and opened through `ui.openPath`. When the
+  App does not offer them, or the plans root is above the workspace folder,
+  the private Plans shell action is used as before. Declining the
+  confirmation leaves the plan approved, with no message.
 - The manifest declares `backend.methods` (the 31 `plans.*` methods the
-  backend dispatches) and `backend.events` (`plans.changed`). Navide 0.2.52
-  takes the Plans allowlists from this declaration instead of its own
-  hard-coded list, so a new Plans method no longer needs a Navide release.
-  The names carry underscores, which Navide accepts from 0.2.52 on, so
-  `engines.navide` is now `>=0.2.52`; Navide 0.2.51 and older keep 1.2.0.
+  backend dispatches) and `backend.events` (`plans.changed`). Navide takes the
+  Plans allowlists from this declaration instead of its own hard-coded list,
+  so a new Plans method no longer needs a Navide release.
 - The manifest declares the ten `plan_*` agent tools (`backend.agentTools`),
-  so the package is the source of their input schemas. Navide 0.2.52 lets a
-  `navide.*` package declare the core tool names it owned; the core keeps
-  serving them for now, so agents see no change.
+  with the input schemas the core serves, so the package is the source of
+  their schemas. The core keeps serving them, so agents see no change.
+- The manifest declares `agentInstructions`: the Plans paragraphs of
+  Navide's agent instructions, word for word. Navide 0.2.53 sends them from
+  the package and leaves its own copy out, so agents read them once, and not
+  at all while Plans is disabled.
 
 ## 1.2.0 (2026-11-29)
 

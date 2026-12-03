@@ -1310,6 +1310,56 @@ describe('PlanReviewToolbar – execute dispatch', () => {
     )
   })
 
+  it('settles at once when the dispatch answers with its outcome (public route)', async () => {
+    installAgentTeam()
+    dispatchMock.mockClear()
+    dispatchMock.mockResolvedValueOnce({ delivered: true, result: { ok: true } } as never)
+    toastMock.mockClear()
+    const { wrapper, writes } = await mountToolbar(planDoc(approvedMeta()))
+
+    await wrapper.find('.prt-execute').trigger('click')
+    await wrapper.findAll('.prt-execute-agent')[0].trigger('click')
+    await flushPromises()
+
+    expect(writes).toHaveLength(1)
+    expect(lastWrittenMeta(writes).stage).toBe('in-progress')
+    expect(toastMock).toHaveBeenCalledWith('Plan dispatched to CLI agent')
+  })
+
+  it('rolls back when the answered outcome is a failure (public route)', async () => {
+    installAgentTeam()
+    dispatchMock.mockClear()
+    dispatchMock.mockResolvedValueOnce({ delivered: true, result: { ok: false } } as never)
+    toastMock.mockClear()
+    const { wrapper, writes } = await mountToolbar(planDoc(approvedMeta()))
+
+    await wrapper.find('.prt-execute').trigger('click')
+    await wrapper.findAll('.prt-execute-agent')[0].trigger('click')
+    await flushPromises()
+
+    expect(writes).toHaveLength(2)
+    expect(lastWrittenMeta(writes).stage).toBe('approved')
+    expect(toastMock).not.toHaveBeenCalledWith('Plan dispatched to CLI agent')
+  })
+
+  it('rolls back without a toast when the user declines the Host confirmation', async () => {
+    installAgentTeam()
+    dispatchMock.mockClear()
+    dispatchMock.mockResolvedValueOnce({ delivered: false, cancelled: true } as never)
+    toastMock.mockClear()
+    const { wrapper, writes } = await mountToolbar(planDoc(approvedMeta()))
+
+    await wrapper.find('.prt-execute').trigger('click')
+    await wrapper.findAll('.prt-execute-agent')[0].trigger('click')
+    await flushPromises()
+
+    expect(writes).toHaveLength(2)
+    const rolledBack = lastWrittenMeta(writes)
+    expect(rolledBack.stage).toBe('approved')
+    expect(rolledBack.executions ?? []).toHaveLength(0)
+    expect(toastMock).not.toHaveBeenCalled()
+  })
+
   it('rolls back when no execution result arrives before the timeout', async () => {
     installAgentTeam()
     dispatchMock.mockClear()

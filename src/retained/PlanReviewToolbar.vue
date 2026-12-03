@@ -606,6 +606,11 @@ async function dispatchExecution(agentKey: string): Promise<void> {
       rel_path: props.relPath,
       agent_key: agentKey,
     })
+    if (resp?.cancelled) {
+      // The user declined the Host's confirmation: nothing was sent.
+      await rollbackExecution(agentKey, startedAt)
+      return
+    }
     if (!resp?.delivered) {
       // No main window took the dispatch: roll back immediately so the retry
       // (after opening the main window) starts from a clean approved plan.
@@ -614,6 +619,11 @@ async function dispatchExecution(agentKey: string): Promise<void> {
       return
     }
     pendingDispatch = { agentKey, startedAt }
+    if (resp.result) {
+      // The public route answers with the outcome itself.
+      settleDispatch(resp.result.ok)
+      return
+    }
     dispatchTimer = setTimeout(() => settleDispatch(false), DISPATCH_RESULT_TIMEOUT_MS)
   } finally {
     dispatching.value = false
@@ -1007,7 +1017,7 @@ async function openInBrowser(): Promise<void> {
   if (openingInBrowser.value) return
   openingInBrowser.value = true
   try {
-    const result = await plansShell.openPath(props.relPath)
+    const result = await plansShell.openPath(props.relPath, props.workspacePath)
     if (!result?.ok) toast(result?.error ?? t('pane.plans.open-in-browser-failed'))
   } catch (err) {
     toast(err instanceof Error ? err.message : t('pane.plans.open-in-browser-failed'))
