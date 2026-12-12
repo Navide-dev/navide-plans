@@ -37,7 +37,11 @@ beforeAll(async () => {
         return { dispose: vi.fn() }
       },
     }),
-    createPluginCapabilityClient: () => ({ capabilities: { invoke: state.capability } }),
+    createPluginCapabilityClient: () => ({
+      capabilities: { invoke: state.capability },
+      // PlansApp listens for the Host's storage changes (pins an agent set).
+      events: { subscribe: () => ({ dispose: vi.fn() }) },
+    }),
   }))
   window.history.replaceState({}, '', '/?workspace_path=%2Fworkspace')
   PlansApp = (await import('./PlansApp.vue')).default
