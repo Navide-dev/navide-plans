@@ -46,7 +46,7 @@ describe('navide.plans production package boundary', () => {
 
     expect(manifest.schemaVersion).toBe(2)
     expect(manifest.id).toBe('navide.plans')
-    expect(manifest.version).toBe('1.3.0')
+    expect(manifest.version).toBe('1.4.0')
     expect(manifest.permissions.system).toEqual(['fs', 'ui', 'aiCli'])
     expect(manifest.permissions).not.toHaveProperty('plans')
     expect(manifest.permissions.shell).toBeUndefined()
@@ -74,7 +74,7 @@ describe('navide.plans production package boundary', () => {
     })
     // The Host's allowlist (Navide 0.2.52+); backend/tests/test_manifest_backend_methods.py
     // pins it to the dispatched methods.
-    expect(manifest.backend?.methods).toHaveLength(31)
+    expect(manifest.backend?.methods).toHaveLength(33)
     expect(Object.keys(manifest.backend ?? {}).sort()).toEqual(['activation', 'agentTools', 'entry', 'events', 'methods', 'protocolVersion'])
   })
 

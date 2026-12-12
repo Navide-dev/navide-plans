@@ -31,11 +31,13 @@ def test_manifest_events_are_the_emitted_events() -> None:
     assert '"plans.changed"' in SOURCE
 
 
-def test_the_manifest_needs_navide_0_2_53() -> None:
+def test_the_manifest_needs_navide_0_2_58() -> None:
     # Underscored backend names are accepted from Navide 0.2.52 on, and the
-    # top-level agentInstructions field from 0.2.53 on: 0.2.52 refuses a
-    # manifest that carries it, and skips a version it cannot meet.
-    assert MANIFEST["engines"]["navide"] == ">=0.2.53"
+    # top-level agentInstructions field from 0.2.53 on. The plan management
+    # agent tools (plan_delete ...) are first-party names only from 0.2.58 on:
+    # an older Navide refuses a manifest that declares them, and skips a
+    # version it cannot meet.
+    assert MANIFEST["engines"]["navide"] == ">=0.2.58"
     assert MANIFEST["apiVersion"] == "^1.5.0"
 
 
@@ -48,13 +50,16 @@ def test_agent_instructions_are_plain_text_within_the_limit() -> None:
         assert name in text
 
 
-def test_agent_tools_are_the_ten_plan_tools_on_declared_methods() -> None:
+def test_agent_tools_are_the_plan_tools_on_declared_methods() -> None:
     # Navide 0.2.52 lets navide.plans declare the plan_* core tool names; the
     # core still serves them and its tests keep their schemas equal to these.
+    # Navide 0.2.58 adds the plan management tools, which the core runs
+    # through its change gate before forwarding them here.
     tools = MANIFEST["backend"]["agentTools"]
     assert sorted(tool["name"] for tool in tools) == sorted([
         "plan_list", "plan_read", "plan_create", "plan_update_stage", "plan_update_todo",
         "plan_add_note", "plan_add_todo", "plan_set_block", "plan_remove_block", "plan_check_blocks",
+        "plan_delete", "plan_set_archived", "plan_rename", "plan_edit_note", "plan_delete_note",
+        "plan_edit_todo", "plan_delete_todo",
     ])
     assert {tool["method"] for tool in tools} <= set(MANIFEST["backend"]["methods"])
-    assert "plans.delete" not in {tool["method"] for tool in tools}

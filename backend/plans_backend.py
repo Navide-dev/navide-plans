@@ -2143,6 +2143,60 @@ def _add_todo(origin: dict[str, Any], arguments: dict[str, Any]) -> dict[str, An
     return result
 
 
+def _todo_change(origin: dict[str, Any], arguments: dict[str, Any], action: str) -> dict[str, Any]:
+    """plans.todo_edit / plans.todo_delete: what the review toolbar's todo
+    edit and delete do (retained setTodoContentMarkup / removeTodoMarkup),
+    for an agent. One optimistic-lock conflict is retried on fresh bytes."""
+    for attempt in range(2):
+        try:
+            return _todo_change_once(origin, arguments, action)
+        except BridgeFailure as error:
+            if error.code != "CONFLICT" or attempt == 1:
+                raise
+    raise AssertionError("unreachable")
+
+
+def _todo_change_once(origin: dict[str, Any], arguments: dict[str, Any], action: str) -> dict[str, Any]:
+    required = {"edit": {"rel_path", "todo_id", "content"}, "delete": {"rel_path", "todo_id"}}[action]
+    if set(arguments) != required:
+        raise BridgeFailure("INVALID_ARGUMENT")
+    todo_id = arguments.get("todo_id")
+    text = arguments.get("content")
+    if not isinstance(todo_id, str) or not todo_id or (action == "edit" and (not isinstance(text, str) or not text.strip())):
+        raise BridgeFailure("INVALID_ARGUMENT")
+    rel_path, content, meta, mtime = _load_for_write(origin, arguments.get("rel_path"))
+    todos = meta["todos"]
+    target = next((todo for todo in todos if _is_record(todo) and todo.get("id") == todo_id), None)
+    if target is None:
+        raise BridgeFailure("INVALID_ARGUMENT")
+    if action == "edit":
+        target["content"] = text.strip()
+    else:
+        todos.remove(target)
+    updated = _write_meta_for_path(rel_path, content, meta)
+    if rel_path.endswith(".html"):
+        row = re.compile(rf"<li\b[^>]*data-todo-id=[\"']{re.escape(todo_id)}[\"'][^>]*>", re.IGNORECASE)
+        if action == "edit":
+            match = row.search(updated)
+            if match is not None:
+                close = updated.find("</li>", match.end())
+                end = len(updated) if close == -1 else close
+                scope = re.sub(
+                    r"(<span\b(?![^>]*\bclass=)[^>]*>)[\s\S]*?(</span>)",
+                    lambda m: m[1] + html_escape(target["content"], quote=False) + m[2],
+                    updated[match.end():end], count=1, flags=re.IGNORECASE,
+                )
+                updated = updated[:match.end()] + scope + updated[end:]
+        else:
+            whole = re.compile(
+                rf"[^\S\n]*<li\b[^>]*data-todo-id=[\"']{re.escape(todo_id)}[\"'][\s\S]*?</li>[^\S\n]*\n?",
+                re.IGNORECASE,
+            )
+            updated = whole.sub("", updated, count=1)
+    _write(origin, rel_path, updated, mtime)
+    return dict(target) if action == "edit" else {"ok": True, "deleted": todo_id}
+
+
 def _manual_review_note(origin: dict[str, Any], arguments: dict[str, Any], action: str) -> dict[str, Any]:
     # Retained PlanStore retries one optimistic-lock conflict against fresh
     # bytes. The mutation (including a new note id) must be recomputed too.
@@ -2601,6 +2655,10 @@ def _handle(frame: Any) -> None:
             result = _rename(origin, arguments)
         elif name == "plans.delete":
             result = _delete(origin, arguments)
+        elif name == "plans.todo_edit":
+            result = _todo_change(origin, arguments, "edit")
+        elif name == "plans.todo_delete":
+            result = _todo_change(origin, arguments, "delete")
         else:
             _write_frame({"jsonrpc": "2.0", "id": frame["id"], "error": {"code": -32601, "message": "Method not found"}})
             return

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0 (unreleased)
+
+Needs Navide 0.2.58 (`engines.navide` is `>=0.2.58`): the manifest declares
+agent tools that Navide accepts from 0.2.58 on. Navide 0.2.53 to 0.2.57 keep
+1.3.0.
+
+### Added
+
+- Agent tools for what the Plans view already lets the user do: `plan_delete`,
+  `plan_set_archived`, `plan_rename`, `plan_edit_note`, `plan_delete_note`,
+  `plan_edit_todo` and `plan_delete_todo`. Navide asks the user before any of
+  them runs, unless the user's own instruction asked for it.
+- Backend methods `plans.todo_edit` and `plans.todo_delete`, with the same
+  island and row changes as the review toolbar's todo edit and delete.
+
 ## 1.3.0 (unreleased)
 
 Needs Navide 0.2.53 (`engines.navide` is `>=0.2.53`, `apiVersion` `^1.5.0`):
