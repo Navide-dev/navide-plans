@@ -20,6 +20,7 @@ import re
 import stat
 import sys
 import threading
+import unicodedata
 import uuid
 from datetime import date, datetime, timezone
 from html import escape as html_escape
@@ -102,10 +103,15 @@ _NOISE_SEGMENTS = frozenset({
 })
 
 
+def _breaks_a_line(text: str) -> bool:
+    """A control character or a line or paragraph separator: in a plan's path
+    it would end the line the execute prompt quotes that path on and start
+    one of its own."""
+    return any(unicodedata.category(c) in ("Cc", "Zl", "Zp") for c in text)
+
+
 def is_plan_doc_name(name: str) -> bool:
-    # A control character (a newline among them) would end the line a plan's
-    # path is quoted on in the execute prompt and start one of its own.
-    if not isinstance(name, str) or name.startswith(("_", ".")) or any(ord(c) < 32 for c in name):
+    if not isinstance(name, str) or name.startswith(("_", ".")) or _breaks_a_line(name):
         return False
     lowered = name.lower()
     return any(lowered.endswith(suffix) for suffix in DOC_SUFFIXES)
@@ -1103,6 +1109,8 @@ def _plan_path(value: Any) -> str:
     segments = cleaned.split("/")
     if any(seg in ("", ".", "..") for seg in segments):
         raise BridgeFailure("WORKSPACE_SCOPE_VIOLATION")
+    if _breaks_a_line(cleaned):
+        raise BridgeFailure("INVALID_ARGUMENT")
 
     if len(segments) == 1:
         filename = segments[0]
@@ -1545,6 +1553,8 @@ def _list_plans(origin: dict[str, Any]) -> list[dict[str, Any]]:
             if not is_plan_doc_name(name):
                 continue
             rel_path = f"{rel_dir}/{name}"
+            if _breaks_a_line(rel_path):  # a folder on the way named so
+                continue
             if rel_path in seen:
                 continue
             seen.add(rel_path)

@@ -19,9 +19,9 @@ agent tools that Navide accepts from 0.2.58 on. Navide 0.2.53 to 0.2.57 keep
 
 ### Fixed
 
-- A file whose name holds a newline or another control character is no longer
-  listed as a plan, so its name cannot add lines to the prompt that runs a
-  plan.
+- A file or folder whose name holds a newline, a line separator or another
+  control character is no longer taken as a plan, so its path cannot add lines
+  to the prompt that runs a plan.
 
 ## 1.3.0 (unreleased)
 

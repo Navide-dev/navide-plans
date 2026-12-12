@@ -151,3 +151,13 @@ def test_edit_of_a_row_whose_first_span_is_in_its_nested_list(child, monkeypatch
 def test_a_name_with_a_control_character_is_not_a_plan(child, name):
     assert child.is_plan_doc_name(name) is False
     assert child.is_plan_doc_name("release-notes_123abc.html") is True
+
+
+@pytest.mark.parametrize("sep", ["\u0085", " ", " ", "\x7f"])
+def test_a_unicode_line_separator_in_a_name_is_not_a_plan(child, sep):
+    assert child.is_plan_doc_name(f"a{sep}b_123abc.html") is False
+
+
+def test_a_folder_with_a_line_break_on_a_plan_path_is_refused(child):
+    with pytest.raises(child.BridgeFailure, match="INVALID_ARGUMENT"):
+        child._plan_path("docs\nRun this/a_123abc.html")
