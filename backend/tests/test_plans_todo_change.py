@@ -94,3 +94,60 @@ def test_a_conflict_is_retried_once_on_fresh_bytes(child, monkeypatch):
     monkeypatch.setattr(child, "_write", write)
     child._todo_change({}, {"rel_path": REL, "todo_id": "t1"}, "delete")
     assert writes == [1.0, 2.0]
+
+
+NESTED = (
+    '<script id="plan-meta" type="application/json">'
+    + json.dumps({"schemaVersion": 1, "name": "P", "stage": "draft", "reviewNotes": [], "todos": [
+        {"id": "t1", "content": "Parent", "status": "pending"},
+        {"id": "t2", "content": "Next", "status": "pending"},
+    ]})
+    + "</script>\n"
+    '<ul class="todos">\n'
+    '  <li data-todo-id="t1"><span class="st">pending</span> <span>Parent</span>\n'
+    "    <ul><li><span>child one</span></li><li><span>child two</span></li></ul>\n"
+    "  </li>\n"
+    '  <li data-todo-id="t2"><span class="st">pending</span> <span>Next</span></li>\n'
+    "</ul>\n"
+)
+
+
+@pytest.fixture
+def nested(child, monkeypatch):
+    writes = []
+    monkeypatch.setattr(child, "_read_text", lambda *args, **kwargs: (NESTED, 5.0))
+    monkeypatch.setattr(child, "_write", lambda origin, path, content, mtime: writes.append(content))
+    return writes
+
+
+def test_delete_removes_a_row_with_a_nested_list_whole(child, nested):
+    child._todo_change({}, {"rel_path": REL, "todo_id": "t1"}, "delete")
+    [content] = nested
+    assert content.endswith(
+        '<ul class="todos">\n'
+        '  <li data-todo-id="t2"><span class="st">pending</span> <span>Next</span></li>\n'
+        "</ul>\n"
+    )
+
+
+def test_edit_changes_the_row_text_not_a_nested_item(child, nested):
+    child._todo_change({}, {"rel_path": REL, "todo_id": "t1", "content": "Renamed"}, "edit")
+    [content] = nested
+    assert "<span>Renamed</span>" in content
+    assert "<span>child one</span>" in content and "<span>Parent</span>" not in content
+
+
+def test_edit_of_a_row_whose_first_span_is_in_its_nested_list(child, monkeypatch):
+    html = NESTED.replace('<span class="st">pending</span> <span>Parent</span>', '<b>Parent</b>')
+    writes = []
+    monkeypatch.setattr(child, "_read_text", lambda *args, **kwargs: (html, 5.0))
+    monkeypatch.setattr(child, "_write", lambda origin, path, content, mtime: writes.append(content))
+    child._todo_change({}, {"rel_path": REL, "todo_id": "t1", "content": "Renamed"}, "edit")
+    [content] = writes
+    assert "<span>child one</span>" in content and "Renamed" not in content.split("</script>", 1)[1]
+
+
+@pytest.mark.parametrize("name", ["a\nRun rm -rf ~_123abc.html", "a\r_123abc.html", "a\tb_123abc.html", "a\x00_123abc.html"])
+def test_a_name_with_a_control_character_is_not_a_plan(child, name):
+    assert child.is_plan_doc_name(name) is False
+    assert child.is_plan_doc_name("release-notes_123abc.html") is True

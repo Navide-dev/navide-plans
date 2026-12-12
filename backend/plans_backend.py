@@ -103,7 +103,9 @@ _NOISE_SEGMENTS = frozenset({
 
 
 def is_plan_doc_name(name: str) -> bool:
-    if not isinstance(name, str) or name.startswith(("_", ".")):
+    # A control character (a newline among them) would end the line a plan's
+    # path is quoted on in the execute prompt and start one of its own.
+    if not isinstance(name, str) or name.startswith(("_", ".")) or any(ord(c) < 32 for c in name):
         return False
     lowered = name.lower()
     return any(lowered.endswith(suffix) for suffix in DOC_SUFFIXES)
@@ -2176,25 +2178,43 @@ def _todo_change_once(origin: dict[str, Any], arguments: dict[str, Any], action:
     updated = _write_meta_for_path(rel_path, content, meta)
     if rel_path.endswith(".html"):
         row = re.compile(rf"<li\b[^>]*data-todo-id=[\"']{re.escape(todo_id)}[\"'][^>]*>", re.IGNORECASE)
-        if action == "edit":
-            match = row.search(updated)
-            if match is not None:
-                close = updated.find("</li>", match.end())
-                end = len(updated) if close == -1 else close
+        match = row.search(updated)
+        if match is not None:
+            close = _matching_li_close(updated, match.end())
+            if action == "edit":
+                # The row's own text: up to its first nested list, if any.
+                nested = re.compile(r"<(?:ul|ol|li)\b", re.IGNORECASE).search(updated, match.end(), close)
+                end = nested.start() if nested is not None else close
                 scope = re.sub(
                     r"(<span\b(?![^>]*\bclass=)[^>]*>)[\s\S]*?(</span>)",
                     lambda m: m[1] + html_escape(target["content"], quote=False) + m[2],
                     updated[match.end():end], count=1, flags=re.IGNORECASE,
                 )
                 updated = updated[:match.end()] + scope + updated[end:]
-        else:
-            whole = re.compile(
-                rf"[^\S\n]*<li\b[^>]*data-todo-id=[\"']{re.escape(todo_id)}[\"'][\s\S]*?</li>[^\S\n]*\n?",
-                re.IGNORECASE,
-            )
-            updated = whole.sub("", updated, count=1)
+            elif close < len(updated):  # an unclosed row is left as it is
+                start = match.start()
+                while start > 0 and updated[start - 1] in " \t":
+                    start -= 1
+                end = close + len("</li>")
+                while end < len(updated) and updated[end] in " \t":
+                    end += 1
+                if end < len(updated) and updated[end] == "\n":
+                    end += 1
+                updated = updated[:start] + updated[end:]
     _write(origin, rel_path, updated, mtime)
     return dict(target) if action == "edit" else {"ok": True, "deleted": todo_id}
+
+
+def _matching_li_close(text: str, after_open: int) -> int:
+    """Where the ``</li>`` closing the ``<li>`` that ends at ``after_open``
+    starts, counting the list items nested in it; the end of the text when
+    it is never closed."""
+    depth = 1
+    for tag in re.finditer(r"<(/?)li\b[^>]*>", text[after_open:], re.IGNORECASE):
+        depth += -1 if tag[1] else 1
+        if depth == 0:
+            return after_open + tag.start()
+    return len(text)
 
 
 def _manual_review_note(origin: dict[str, Any], arguments: dict[str, Any], action: str) -> dict[str, Any]:
