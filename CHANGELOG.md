@@ -11,7 +11,8 @@ agent tools that Navide accepts from 0.2.58 on. Navide 0.2.53 to 0.2.57 keep
 - Agent tools for what the Plans view already lets the user do: `plan_delete`,
   `plan_set_archived`, `plan_rename`, `plan_edit_note`, `plan_delete_note`,
   `plan_edit_todo` and `plan_delete_todo`. Navide asks the user before any of
-  them runs, unless the user's own instruction asked for it.
+  them runs, unless the user's own instruction asked for it. `plan_delete_note`
+  deletes a review note of any author, as the Plans view does.
 - Backend methods `plans.todo_edit` and `plans.todo_delete`, with the same
   island and row changes as the review toolbar's todo edit and delete. A row
   holding a nested list is edited and deleted whole, not cut at the nested
