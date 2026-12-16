@@ -16,9 +16,9 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@navide/plugin-contracts": "https://github.com/Navide-dev/Navide/releases/download/plugin-packages-1.0.3/navide-plugin-contracts-1.0.3.tgz",
-    "@navide/plugin-sdk": "https://github.com/Navide-dev/Navide/releases/download/plugin-packages-1.0.3/navide-plugin-sdk-1.0.3.tgz",
-    "@navide/plugin-ui": "https://github.com/Navide-dev/Navide/releases/download/plugin-packages-1.0.3/navide-plugin-ui-1.0.3.tgz",
+    "@navide/plugin-contracts": "https://github.com/Navide-dev/Navide/releases/download/plugin-packages-1.0.4/navide-plugin-contracts-1.0.4.tgz",
+    "@navide/plugin-sdk": "https://github.com/Navide-dev/Navide/releases/download/plugin-packages-1.0.4/navide-plugin-sdk-1.0.4.tgz",
+    "@navide/plugin-ui": "https://github.com/Navide-dev/Navide/releases/download/plugin-packages-1.0.4/navide-plugin-ui-1.0.4.tgz",
     "mermaid": "^12.3.0",
     "vue": "^3.5.13",
     "vue-i18n": "^10.0.5 || ^11.0.0",
