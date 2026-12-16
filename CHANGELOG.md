@@ -1,5 +1,56 @@
 # Changelog
 
+## 1.4.0 (unreleased)
+
+Needs Navide 0.2.58 (`engines.navide` is `>=0.2.58`): the manifest declares
+agent tools that Navide accepts from 0.2.58 on. Navide 0.2.53 to 0.2.57 keep
+1.3.0.
+
+### Added
+
+- Agent tools for what the Plans view already lets the user do: `plan_delete`,
+  `plan_set_archived`, `plan_rename`, `plan_edit_note`, `plan_delete_note`,
+  `plan_edit_todo` and `plan_delete_todo`. Navide asks the user before any of
+  them runs, unless the user's own instruction asked for it. `plan_delete_note`
+  deletes a review note of any author, as the Plans view does.
+- Backend methods `plans.todo_edit` and `plans.todo_delete`, with the same
+  island and row changes as the review toolbar's todo edit and delete. A row
+  holding a nested list is edited and deleted whole, not cut at the nested
+  list's first item.
+
+### Fixed
+
+- A file or folder whose name holds a newline, a line separator or another
+  control character is no longer taken as a plan, so its path cannot add lines
+  to the prompt that runs a plan.
+
+## 1.3.0 (unreleased)
+
+Needs Navide 0.2.53 (`engines.navide` is `>=0.2.53`, `apiVersion` `^1.5.0`):
+the manifest carries `agentInstructions`, which older Navide releases do not
+accept. Navide 0.2.52 and older keep 1.2.0. This release takes in the 1.2.1
+changes, which were never published on their own.
+
+### Changed
+
+- Execute and Open in browser use public capabilities: the plan is dispatched
+  through `aiCli.dispatch`, where Navide asks you to confirm every dispatch
+  and shows the prompt it sends, and opened through `ui.openPath`. When the
+  App does not offer them, or the plans root is above the workspace folder,
+  the private Plans shell action is used as before. Declining the
+  confirmation leaves the plan approved, with no message.
+- The manifest declares `backend.methods` (the 31 `plans.*` methods the
+  backend dispatches) and `backend.events` (`plans.changed`). Navide takes the
+  Plans allowlists from this declaration instead of its own hard-coded list,
+  so a new Plans method no longer needs a Navide release.
+- The manifest declares the ten `plan_*` agent tools (`backend.agentTools`),
+  with the input schemas the core serves, so the package is the source of
+  their schemas. The core keeps serving them, so agents see no change.
+- The manifest declares `agentInstructions`: the Plans paragraphs of
+  Navide's agent instructions, word for word. Navide 0.2.53 sends them from
+  the package and leaves its own copy out, so agents read them once, and not
+  at all while Plans is disabled.
+
 ## 1.2.0 (2026-11-29)
 
 ### Added

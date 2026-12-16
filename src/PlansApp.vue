@@ -14,6 +14,7 @@ import {
   plansViewRuntime,
   setWorkspacePreference,
   createPlansAiCliController,
+  subscribeHostEvent,
 } from './backend'
 import { installPlansKeybindings } from './plansKeybindings'
 import { buildPlanCliContext } from './planCliContext'
@@ -779,6 +780,10 @@ async function loadPreferences(): Promise<void> {
   } catch {
     recentPaths.value = []
   }
+  applyPinned(pinned)
+}
+
+function applyPinned(pinned: string): void {
   try {
     const parsed = JSON.parse(pinned) as unknown
     if (Array.isArray(parsed)) pinnedPaths.value = parsed.filter((value): value is string => typeof value === 'string')
@@ -786,6 +791,15 @@ async function loadPreferences(): Promise<void> {
     pinnedPaths.value = []
   }
 }
+
+/** The Host pinned or unpinned a plan for an agent (plan_set_pinned): show
+ *  the star without reopening the list. */
+function onPluginStorageChanged(payload: unknown): void {
+  const change = payload as { scope?: unknown; key?: unknown } | null
+  if (change?.scope !== 'workspace' || change.key !== 'plans.pinned') return
+  void loadPreference('plans.pinned', '[]').then(applyPinned)
+}
+let stopPinnedSync: (() => void) | null = null
 
 async function persistPreference(key: string, value: string): Promise<void> {
   try {
@@ -1548,6 +1562,7 @@ onMounted(() => {
   }
   const targetSubscription = plansViewRuntime.onOpenTarget(receiveTarget)
   stopTarget = () => targetSubscription.dispose()
+  stopPinnedSync = subscribeHostEvent('ui.pluginStorageChanged', onPluginStorageChanged)
   void Promise.all([loadPreferences(), loadPlans()]).then(restoreLastOpened)
 })
 
@@ -1560,6 +1575,8 @@ onUnmounted(() => {
   if (plansChangedTimer !== null) clearTimeout(plansChangedTimer)
   plansChangedTimer = null
   stopTarget?.()
+  stopPinnedSync?.()
+  stopPinnedSync = null
   aiCliController.dispose()
 })
 </script>

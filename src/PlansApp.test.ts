@@ -914,6 +914,29 @@ describe('PlansApp', () => {
     expect(state.calls.filter(({ name }) => name === 'plans.list')).toHaveLength(2)
   })
 
+  it('shows a pin the Host wrote for an agent without reopening the list', async () => {
+    const view = await mountPlans()
+    expect(view.findAll('.plan-row-pin--on')).toHaveLength(0)
+    const nav = (globalThis as unknown as { nav: { on: ReturnType<typeof vi.fn> } }).nav
+    const call = nav.on.mock.calls.find(([type]) => type === 'ui.pluginStorageChanged')
+    expect(call).toBeDefined()
+    const listener = call![1] as (payload: unknown) => void
+
+    // Another key changing leaves the pins alone.
+    state.preferences['plans.pinned'] = JSON.stringify([existingPath])
+    listener({ scope: 'workspace', key: 'plans.recent', value: '[]', deleted: false })
+    await flushPromises()
+    await nextTick()
+    expect(view.findAll('.plan-row-pin--on')).toHaveLength(0)
+
+    listener({ scope: 'workspace', key: 'plans.pinned', value: JSON.stringify([existingPath]), deleted: false })
+    await flushPromises()
+    await nextTick()
+    expect(view.findAll('.plan-row-pin--on').length).toBeGreaterThan(0)
+    // Re-reading is not a write: nothing is persisted back.
+    expect(state.sets.filter(({ key }) => key === 'plans.pinned')).toEqual([])
+  })
+
   it('keeps in-memory fallback on initial empty preference read without calling setWorkspacePreference', async () => {
     state.preferences = {}
     const view = await mountPlans()

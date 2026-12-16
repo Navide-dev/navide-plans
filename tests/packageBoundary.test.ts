@@ -41,12 +41,12 @@ describe('navide.plans production package boundary', () => {
       version: string
       permissions: { system?: string[]; shell?: string }
       contributes?: { views?: Array<Record<string, unknown>> }
-      backend?: { entry?: string; protocolVersion?: number; activation?: string }
+      backend?: { entry?: string; protocolVersion?: number; activation?: string; methods?: string[]; events?: string[] }
     }
 
     expect(manifest.schemaVersion).toBe(2)
     expect(manifest.id).toBe('navide.plans')
-    expect(manifest.version).toBe('1.2.0')
+    expect(manifest.version).toBe('1.4.0')
     expect(manifest.permissions.system).toEqual(['fs', 'ui', 'aiCli'])
     expect(manifest.permissions).not.toHaveProperty('plans')
     expect(manifest.permissions.shell).toBeUndefined()
@@ -66,11 +66,16 @@ describe('navide.plans production package boundary', () => {
         entry: 'frontend/window/index.html',
       },
     ])
-    expect(manifest.backend).toEqual({
+    expect(manifest.backend).toMatchObject({
       entry: 'backend/navide-plans',
       protocolVersion: 1,
       activation: 'startup',
+      events: ['plans.changed'],
     })
+    // The Host's allowlist (Navide 0.2.52+); backend/tests/test_manifest_backend_methods.py
+    // pins it to the dispatched methods.
+    expect(manifest.backend?.methods).toHaveLength(33)
+    expect(Object.keys(manifest.backend ?? {}).sort()).toEqual(['activation', 'agentTools', 'entry', 'events', 'methods', 'protocolVersion'])
   })
 
   it('depends only on public package APIs', () => {
